@@ -1,0 +1,75 @@
+# ==============================================================================
+# FACET (.gitignore)
+# ==============================================================================
+
+# --- OS & Editors ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Python / uv / PyTorch ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# --- C++ / CMake / Ninja / MSVC / Slang ---
+vk_facet/build/
+vk_facet/out/
+vk_facet/.cache/
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.dll
+*.exe
+*.spv
+
+# --- Large Datasets & Experiment Artifacts (Keep manifests/scripts, ignore heavy blobs) ---
+assets/raw/
+assets/materials/
+assets/hdri/
+*.exr
+*.hdr
+*.dds
+*.ktx2
+*.astc
+*.facet
+artifacts/weights/
+artifacts/renders/
+artifacts/cache/
+!artifacts/.gitkeep
+!assets/.gitkeep
+
+# --- LaTeX Auxiliary Build Files ---
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/*.toc
+paper/*.lof
+paper/*.lot
+paper/*.nav
+paper/*.snm
+paper/*.vrb
+paper/*.bcf
+paper/*.run.xml
+paper/build/
