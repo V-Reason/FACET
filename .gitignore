@@ -52,6 +52,9 @@ assets/hdri/
 *.facet
 artifacts/qa/
 artifacts/baselines/
+artifacts/models/
+artifacts/runs/
+artifacts/smoke/
 artifacts/weights/
 artifacts/renders/
 artifacts/cache/

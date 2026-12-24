@@ -12,8 +12,12 @@ import torch
 
 from py_facet.baselines.block_compress import run_all_block_baselines
 from py_facet.data.prepare import run_prepare_all
-from py_facet.metrics.evaluator import evaluate_phase1_baselines
+from py_facet.export.facet_bin import write_export_manifest
+from py_facet.metrics.evaluator import evaluate_phase1_baselines, evaluate_phase2_neural
+from py_facet.models.budget import export_budget_audit_json
 from py_facet.tools.setup_external_tools import setup_external_tools
+from py_facet.training.losses import LOSS_NAME_TO_TAG
+from py_facet.training.runner import run_phase2_from_config
 
 
 def seed_everything(seed: int = 42) -> None:
@@ -46,8 +50,23 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional comma-separated material_ids to scope --force re-encoding",
     )
 
+    p_train = sub.add_parser("train", help="Train Phase 2 neural material representations from YAML config")
+    p_train.add_argument("--config", type=Path, required=True, help="Path to YAML experiment config")
+    p_train.add_argument("--force", action="store_true", help="Re-train even if valid .facet already exists")
+    p_train.add_argument("--steps", type=int, default=None, help="Override training steps (e.g. 500 for smoke)")
+    p_train.add_argument("--batch-size", type=int, default=None, help="Override micro-batch size")
+    p_train.add_argument("--materials", type=str, default=None, help="Comma-separated material_ids filter")
+    p_train.add_argument("--models", type=str, default=None, help="Comma-separated model names filter")
+    p_train.add_argument("--bpps", type=str, default=None, help="Comma-separated bpp tiers filter (e.g. 6.0)")
+    p_train.add_argument("--losses", type=str, default=None, help="Comma-separated loss names filter (TexMSE,PhysHybrid)")
+    p_train.add_argument("--smoke", action="store_true", help="Write outputs under artifacts/smoke/ instead of production")
+
+    p_export = sub.add_parser("export", help="Refresh export_manifest.json and Table I budget_audit.json")
+    p_export.add_argument("--budget-audit", action="store_true", help="Also emit artifacts/budget_audit.json")
+
     p_eval = sub.add_parser("eval", help="Evaluate texture & shading metrics")
     p_eval.add_argument("--phase1", action="store_true", help="Evaluate Phase 1 block compression baselines")
+    p_eval.add_argument("--phase2", action="store_true", help="Evaluate Phase 2 exported .facet neural models")
 
     args = parser.parse_args(argv)
     seed_everything(args.seed)
@@ -65,13 +84,52 @@ def main(argv: list[str] | None = None) -> int:
         artifacts = run_all_block_baselines(repo_root, force=args.force, only_materials=only_mats)
         print(f"[baselines] Completed {len(artifacts)} block-compressed artifacts.")
         return 0
+    if args.command == "train":
+        cfg_path = args.config if args.config.is_absolute() else (repo_root / args.config)
+        only_mats = {m.strip() for m in args.materials.split(",") if m.strip()} if args.materials else None
+        only_models = {m.strip() for m in args.models.split(",") if m.strip()} if args.models else None
+        only_bpps = {float(b.strip()) for b in args.bpps.split(",") if b.strip()} if args.bpps else None
+        only_losses = (
+            {LOSS_NAME_TO_TAG[l.strip().lower()] for l in args.losses.split(",") if l.strip()}
+            if args.losses
+            else None
+        )
+        run_phase2_from_config(
+            repo_root=repo_root,
+            config_path=cfg_path,
+            force=args.force,
+            steps_override=args.steps,
+            batch_size_override=args.batch_size,
+            seed_override=args.seed,
+            only_materials=only_mats,
+            only_models=only_models,
+            only_bpps=only_bpps,
+            only_losses=only_losses,
+            smoke=args.smoke,
+        )
+        return 0
+    if args.command == "export":
+        m_path = write_export_manifest(repo_root)
+        print(f"[export] Manifest refreshed -> {m_path}")
+        if args.budget_audit:
+            b_path = repo_root / "artifacts" / "budget_audit.json"
+            export_budget_audit_json(b_path)
+            print(f"[export] Budget audit written -> {b_path}")
+        return 0
     if args.command == "eval":
+        ran = False
         if args.phase1:
             csv_path = evaluate_phase1_baselines(repo_root)
             print(f"[eval] Phase 1 baseline summary saved -> {csv_path}")
-            return 0
-        print("[eval] Specify --phase1 for Phase 1 baseline evaluation.", file=sys.stderr)
-        return 2
+            ran = True
+        if args.phase2:
+            csv_path = evaluate_phase2_neural(repo_root)
+            print(f"[eval] Phase 2 neural summary saved -> {csv_path}")
+            ran = True
+        if not ran:
+            print("[eval] Specify --phase1 and/or --phase2.", file=sys.stderr)
+            return 2
+        return 0
     return 1
 
 

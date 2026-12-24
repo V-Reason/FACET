@@ -1,0 +1,32 @@
+# FACET Phase 2 P0 Mandatory Experiment Matrix (240 TexMSE + 20 PhysHybrid = 260 runs)
+# Conforms strictly to FACET-SRS-1.1.2 (FR-01..09, CR-01) and LLD v1.1.
+seed: 42
+steps: 5000
+batch_size: 65536
+
+suites:
+  - name: p0_main_texmse
+    materials: all
+    models:
+      - Fourier-MLP
+      - SIREN
+      - Local 2D-RBF
+      - Grid-KAN
+      - Multi-Scale Grid
+    bpps: [1.50, 6.00, 12.00]
+    loss: TexMSE
+
+  - name: p0_ablation_physhybrid
+    materials:
+      - m01_blue_metal_plate
+      - m05_brick_floor
+      - m09_denim_fabric
+      - m13_metal_grate_rusty
+    models:
+      - Fourier-MLP
+      - SIREN
+      - Local 2D-RBF
+      - Grid-KAN
+      - Multi-Scale Grid
+    bpps: [6.00]
+    loss: PhysHybrid

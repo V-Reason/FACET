@@ -1,0 +1,48 @@
+# FACET Phase 2 P1 Optional Extension Matrix (52 HashGrid + 8 TinyMLP width ablations = 60 runs)
+# Strictly optional per FACET-SRS-1.1.2 FR-04/FR-05 (zero P0 -> P1 priority inversion).
+seed: 42
+steps: 5000
+batch_size: 65536
+
+suites:
+  - name: p1_hashgrid_main_texmse
+    materials: all
+    models:
+      - HashGrid
+    bpps: [1.50, 6.00, 12.00]
+    loss: TexMSE
+
+  - name: p1_hashgrid_ablation_physhybrid
+    materials:
+      - m01_blue_metal_plate
+      - m05_brick_floor
+      - m09_denim_fabric
+      - m13_metal_grate_rusty
+    models:
+      - HashGrid
+    bpps: [6.00]
+    loss: PhysHybrid
+
+  - name: p1_multiscale_width16_ablation
+    materials:
+      - m01_blue_metal_plate
+      - m05_brick_floor
+      - m09_denim_fabric
+      - m13_metal_grate_rusty
+    models:
+      - Multi-Scale Grid
+    bpps: [6.00]
+    loss: TexMSE
+    mlp_hidden_dim: 16
+
+  - name: p1_multiscale_width64_ablation
+    materials:
+      - m01_blue_metal_plate
+      - m05_brick_floor
+      - m09_denim_fabric
+      - m13_metal_grate_rusty
+    models:
+      - Multi-Scale Grid
+    bpps: [6.00]
+    loss: TexMSE
+    mlp_hidden_dim: 64

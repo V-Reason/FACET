@@ -270,9 +270,87 @@ def evaluate_phase1_baselines(repo_root: Path) -> Path:
     return out_csv
 
 
+def evaluate_phase2_neural(repo_root: Path) -> Path:
+    """Evaluate all exported Phase 2 .facet runs by deserializing exact binary weights (FR-16, IR-02)."""
+    from py_facet.export.facet_bin import load_facet
+
+    manifest = json.loads((repo_root / "assets" / "manifest.json").read_text(encoding="utf-8"))
+    mat_by_id = {m["material_id"]: m for m in manifest["materials"]}
+
+    runs_dir = repo_root / "artifacts" / "runs"
+    meta_files = sorted(runs_dir.glob("*/meta.json"))
+    if not meta_files:
+        raise FileNotFoundError(f"No Phase 2 run metadata found under {runs_dir}")
+
+    # Group runs by material_id so each material's 8 GT views are rendered only ONCE
+    by_material: dict[str, list[dict[str, Any]]] = {}
+    for mf in meta_files:
+        rec = json.loads(mf.read_text(encoding="utf-8"))
+        by_material.setdefault(rec["material_id"], []).append(rec)
+
+    evaluator = FacetEvaluator(repo_root / "assets" / "lights_quant.json")
+    rows: list[dict[str, Any]] = []
+
+    pbar = tqdm(total=len(meta_files), desc="Evaluating Phase 2 neural .facet models")
+    for mat_id in sorted(by_material.keys()):
+        mat_rec = mat_by_id[mat_id]
+        gt = _load_npz_dict(repo_root / mat_rec["canonical_npz"])
+        gt_views = evaluator.render_views(gt)
+
+        for rec in sorted(by_material[mat_id], key=lambda r: r["run_id"]):
+            facet_path = repo_root / rec["facet_path"]
+            _, model = load_facet(facet_path, device=str(evaluator.device))
+            pred = model.render_full_texture()
+            metrics = evaluator.evaluate_pair(gt, pred, gt_views_cache=gt_views)
+
+            w_ovr = rec.get("mlp_hidden_dim_override")
+            model_label = (
+                f"{rec['model_name']} (W={w_ovr})"
+                if (w_ovr is not None and rec["model_name"] == "Multi-Scale Grid" and int(w_ovr) != 32)
+                else rec["model_name"]
+            )
+            exec_path = (
+                "vkimage_tinymlp_pending_phase3"
+                if rec["model_name"] == "Multi-Scale Grid"
+                else "ssbo_pending_phase3"
+            )
+
+            row = {col: "" for col in IR02_COLUMNS}
+            row.update(
+                {
+                    "run_id": rec["run_id"],
+                    "material_id": rec["material_id"],
+                    "category": rec["category"],
+                    "model": model_label,
+                    "priority_tier": rec["priority_tier"],
+                    "target_bpp": f"{float(rec['target_bpp']):.2f}",
+                    "actual_bpp": f"{float(rec['actual_bpp']):.4f}",
+                    "loss_type": rec["loss_type"],
+                    "exec_path": exec_path,
+                    "train_sec": f"{float(rec['train_sec']):.4f}",
+                    "macs_per_texel": f"{float(rec['macs_per_texel']):.2f}",
+                    "bytes_per_texel": f"{float(rec['bytes_per_texel']):.2f}",
+                    **{k: f"{v:.6f}" for k, v in metrics.items()},
+                }
+            )
+            rows.append(row)
+            pbar.update(1)
+    pbar.close()
+
+    rows.sort(key=lambda r: r["run_id"])
+    out_csv = repo_root / "artifacts" / "phase2_neural_summary.csv"
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+    with out_csv.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=IR02_COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+    return out_csv
+
+
 def compute_spearman_psnr_flip(
     csv_path: Path,
     target_bpp: float = 6.0,
+    loss_type: str | None = None,
 ) -> dict[str, dict[str, float]]:
     """Compute cross-material Spearman rank correlations per model at a fixed bitrate (FR-16).
 
@@ -284,6 +362,8 @@ def compute_spearman_psnr_flip(
     with csv_path.open("r", newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             if abs(float(row["target_bpp"]) - target_bpp) > 1e-2:
+                continue
+            if loss_type is not None and row["loss_type"] != loss_type:
                 continue
             by_model.setdefault(row["model"], []).append(
                 (float(row["albedo_psnr"]), float(row["flip_mean"]), float(row["relit_psnr"]))
