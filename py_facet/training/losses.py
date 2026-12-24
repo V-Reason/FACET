@@ -72,12 +72,17 @@ def phys_hybrid_loss(
     pred_raw: torch.Tensor,
     target: torch.Tensor,
     generator: torch.Generator | None = None,
-    num_views: int = 2,
+    num_views: int = 4,
 ) -> torch.Tensor:
-    """Log-compressed physics-guided hybrid loss strictly in FP32 (FR-08, LLD v1.1 Sec. 3.2).
+    """First-order balanced, display-space physics-guided hybrid loss strictly in FP32 (FR-08, LLD v1.2, PH2-01).
 
-    Uses raw unconstrained linear pred for albedo/metallic L1 and STE-clamp on roughness log term
-    so gradients remain strictly non-zero and finite even if linear outputs start outside [0, 1].
+    Fixes the 2,400x gradient-scale mismatch of quadratic (1 - cos theta) vs log1p(HDR):
+    - Direct normal term uses first-order unit-vector L1 (1.0 * ||n_pred - n_gt||_1), matched 1:1 with albedo L1.
+    - Online relighting evaluates 4 random hemisphere views (2 general + 2 grazing 60-80 deg, E=3.5)
+      in bounded Reinhard + IEC sRGB [0, 1] space (0.5 * L1), preventing HDR gradient explosion while
+      aligning directly with Relit PSNR and LDR-FLIP evaluation space.
+    - Uses raw unconstrained linear pred for albedo/metallic L1 and STE-clamp on roughness log term
+      so gradients remain strictly non-zero and finite even if linear outputs start outside [0, 1].
     """
     with torch.amp.autocast(device_type=pred_raw.device.type, enabled=False):
         p = pred_raw.to(torch.float32)
@@ -91,10 +96,10 @@ def phys_hybrid_loss(
         # 1. Albedo L1 (unclamped -> zero dead gradient)
         l_alb = torch.mean(torch.abs(y_alb - t_alb))
 
-        # 2. Normal cosine alignment in FP32
+        # 2. First-order unit normal L1 in FP32 (prevents quadratic 1-cos gradient starvation)
         n_pred = reconstruct_normal_xyz_torch(y_nxy)
         n_gt = reconstruct_normal_xyz_torch(t_nxy)
-        l_nrm = torch.mean(1.0 - torch.sum(n_pred * n_gt, dim=-1))
+        l_nrm = torch.mean(torch.abs(n_pred - n_gt))
 
         # 3. Log-roughness L1 with STE-clamp (forward >= 0.05 safe, backward gradient intact)
         r_safe = ste_clamp(y_r, 0.0, 1.0)
@@ -103,12 +108,11 @@ def phys_hybrid_loss(
         # 4. Metallic L1 (unclamped -> exact 0.0/1.0 convergence)
         l_met = torch.mean(torch.abs(y_m - t_m))
 
-        # 5. Online FP32 GGX log-radiance L1 over 2 random views (50% grazing)
+        # 5. Online FP32 GGX Reinhard+sRGB L1 over 4 random views (2 general + 2 grazing)
         alb_ggx = ste_clamp(y_alb, 0.0, 1.0)
         m_ggx = ste_clamp(y_m, 0.0, 1.0)
         l_shd = torch.zeros((), device=p.device, dtype=torch.float32)
         for v_idx in range(num_views):
-            # Exactly 50% grazing (when num_views=2: 1 general + 1 grazing per step)
             is_grazing = (v_idx % 2 == 1) if num_views >= 2 else bool(
                 torch.rand(1, device=p.device, generator=generator).item() < 0.5
             )
@@ -116,7 +120,7 @@ def phys_hybrid_loss(
             out_pred = shade_cook_torrance_ggx(alb_ggx, y_nxy, r_safe, m_ggx, v_dir, l_dir, irr)
             with torch.no_grad():
                 out_gt = shade_cook_torrance_ggx(t_alb, t_nxy, t_r, t_m, v_dir, l_dir, irr)
-            l_shd = l_shd + torch.mean(torch.abs(torch.log1p(out_pred.radiance_total) - torch.log1p(out_gt.radiance_total)))
+            l_shd = l_shd + torch.mean(torch.abs(out_pred.rgb_srgb - out_gt.rgb_srgb))
         l_shd = l_shd / float(num_views)
 
-        return 1.0 * l_alb + 0.5 * l_nrm + 0.5 * l_rgh + 0.5 * l_met + 1.0 * l_shd
+        return 1.0 * l_alb + 1.0 * l_nrm + 0.5 * l_rgh + 0.5 * l_met + 0.5 * l_shd

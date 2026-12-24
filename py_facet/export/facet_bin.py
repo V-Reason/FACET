@@ -244,6 +244,11 @@ def export_facet(
 
 
 def _reconstruct_spec_from_header_and_meta(header: FacetHeader, payload: FacetPayload) -> ModelBudgetSpec:
+    """Rebuild ModelBudgetSpec from a standalone .facet header/meta payload.
+
+    Note (PH2-04): .facet headers store exact actual_bytes / actual_bpp rather than nominal target_bpp;
+    for Iso-bpp budget tolerance auditing, reference artifacts/export_manifest.json.
+    """
     model_name = MODEL_NAME_BY_TYPE.get(header.model_type)
     if model_name is None:
         raise FacetFormatError(f"Unknown model_type={header.model_type}")

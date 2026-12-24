@@ -203,7 +203,7 @@ def test_tc_p2_05_phys_hybrid_loss_extreme_smooth_metal_gradients() -> None:
         if pred.grad is not None:
             pred.grad.zero_()
         with torch.amp.autocast(device_type=device.type, dtype=torch.float16, enabled=(device.type == "cuda")):
-            loss = phys_hybrid_loss(pred, target, generator=gen, num_views=2)
+            loss = phys_hybrid_loss(pred, target, generator=gen, num_views=4)
         assert torch.isfinite(loss), f"Non-finite PhysHybrid loss: {loss}"
         loss.backward()
         assert pred.grad is not None and torch.isfinite(pred.grad).all()
@@ -211,3 +211,14 @@ def test_tc_p2_05_phys_hybrid_loss_extreme_smooth_metal_gradients() -> None:
         assert float(pred.grad[:, 5].mean().item()) < -1e-4, "Dead gradient on negative raw roughness!"
         # Negative raw albedo (-0.15) vs target 0.85 MUST receive strictly negative gradient
         assert float(pred.grad[:, 0].mean().item()) < -1e-4, "Dead gradient on negative raw albedo!"
+
+    # PH2-01 regression guard: direct normal gradient magnitude must be same order as albedo (no 2,400x starvation)
+    p_near = target.clone().detach()
+    p_near[:, 0:3] = torch.clamp(p_near[:, 0:3] + 0.01, 0.0, 1.0)
+    p_near[:, 3:5] = p_near[:, 3:5] + 0.01  # ~0.6 deg perturbation
+    p_near.requires_grad_(True)
+    loss_near = phys_hybrid_loss(p_near, target, generator=gen, num_views=4)
+    loss_near.backward()
+    g_alb = float(p_near.grad[:, 0:3].norm().item())
+    g_nrm = float(p_near.grad[:, 3:5].norm().item())
+    assert g_nrm >= 0.3 * g_alb, f"Normal gradient starved vs albedo: g_nrm={g_nrm:.3e}, g_alb={g_alb:.3e}"

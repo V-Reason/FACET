@@ -230,7 +230,11 @@ def evaluate_phase1_baselines(repo_root: Path) -> Path:
                     "actual_bpp": f"{actual_bpp:.4f}",
                     "loss_type": "N/A",
                     "exec_path": "tmu_pending_phase3",
-                    "bytes_per_texel": f"{actual_bpp / 8.0:.4f}",
+                    # Unified FR-16/IR-02 runtime per-texel fetch semantics (PH2-02):
+                    # 4 hardware textures (BC7 1B + BC5 1B + BC4 0.5B + BC4 0.5B = 3.0 B) x 4-tap bilinear = 12.0 B;
+                    # 7 channels x 4-tap bilinear = 28.0 MACs (storage bytes/texel is actual_bpp / 8.0).
+                    "macs_per_texel": "28.00",
+                    "bytes_per_texel": "12.00",
                     **{k: f"{v:.6f}" for k, v in metrics.items()},
                 }
             )
@@ -255,7 +259,9 @@ def evaluate_phase1_baselines(repo_root: Path) -> Path:
                     "actual_bpp": f"{actual_bpp:.4f}",
                     "loss_type": "N/A",
                     "exec_path": "offline_only",
-                    "bytes_per_texel": f"{actual_bpp / 8.0:.4f}",
+                    # Offline reference: 4-tap compressed block fetch footprint (4 * actual_bpp / 8.0)
+                    "macs_per_texel": "28.00",
+                    "bytes_per_texel": f"{4.0 * actual_bpp / 8.0:.2f}",
                     **{k: f"{v:.6f}" for k, v in metrics.items()},
                 }
             )

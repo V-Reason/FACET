@@ -2,7 +2,7 @@
 
 > **文档归属**：`docs/02_design/LLD_Neural_Models_and_Facet_Format.md`  
 > **对齐基线**：`FACET-SRS-1.1.2`（`FR-01`–`FR-09`, `IR-01`, `NFR-01`, `NFR-02`, `NFR-06`）  
-> **状态**：Phase 2 Entry Gate 放行蓝图（**Frozen v1.1** — 已全面闭环 `LLD-P0-01`~`04` 与 `LLD-P1-01`~`03`，直接指导 Phase 2 编码）
+> **状态**：Phase 2 闭环冻结蓝图（**Frozen v1.2** — 同步闭环 `PH2-01` 一阶平衡 + 4 视角 Reinhard/sRGB `PhysHybrid` 公式）
 
 ---
 
@@ -116,11 +116,11 @@ $$\mathrm{bpp}_{\text{total}} = \frac{8 \times \left(64 + \mathrm{align16}(B_{\t
 1. **主矩阵默认损失（`loss_tag = 0`, `TexMSE`, 240 次训练 = 16×5×3）**：
    直接监督未截断线性输出 $\mathbf{y} = (\mathbf{y}_a, \mathbf{y}_{nxy}, y_r, y_m)$：
    $$\mathcal{L}_{\text{MSE}} = \frac{1}{7}\left(\|\mathbf{y}_a - \mathbf{a}_{\text{lin}}\|_2^2 + \|\mathbf{y}_{nxy} - \mathbf{n}_{xy}\|_2^2 + (y_r - r)^2 + (y_m - m)^2\right)$$
-2. **物理引导混合损失消融（`loss_tag = 1`, `PhysHybrid`, 20 次训练 = 4 代表材质 × 5 P0 模型 @ 6.00 bpp）**：
+2. **物理引导混合损失消融（`loss_tag = 1`, `PhysHybrid`, 20 次训练 = 4 代表材质 × 5 P0 模型 @ 6.00 bpp，闭环 `PH2-01`）**：
    - 锁定 4 套代表材质：`m01_blue_metal_plate`、`m05_brick_floor`、`m09_denim_fabric`、`m13_metal_grate_rusty`；
-   - 每步对微批次随机抽取 2 组半球解析光方向 $(\mathbf{v}, \mathbf{l})$（含 $50\%$ 概率采样 $60^\circ\text{–}80^\circ$ 掠射角区，固定辐照度 $E=3.5$），调用 `FP32` `shade_cook_torrance_ggx()` 计算在线重打光辐射度 $\hat{L}, L$；
-   - **线性头防死梯度契约**：`albedo` 与 `metallic` 的 L1 锚定项直接监督未截断 $\mathbf{y}_a, y_m$；粗糙度对数项使用 `r_safe = y_r + (y_r.clamp(0.0, 1.0) - y_r).detach()`（前向保域 $\ge 0.05$，反向梯度直通不死区）；法线重构直接由 `reconstruct_normal_xyz_torch(y_nxy)` 平滑投影至单位球面：
-   $$\mathcal{L}_{\text{phys}} = 1.0\|\mathbf{y}_a - \mathbf{a}_{\text{lin}}\|_1 + 0.5(1 - \hat{\mathbf{n}}\cdot\mathbf{n}) + 0.5\|\log(r_{\text{safe}}+0.05)-\log(r+0.05)\|_1 + 0.5\|y_m - m\|_1 + 1.0\|\log(1+\hat{L}) - \log(1+L)\|_1$$
+   - 每步对微批次随机抽取 **4 组**半球解析光方向 $(\mathbf{v}, \mathbf{l})$（**2 常规 + 2 掠射 $60^\circ\text{–}80^\circ$**，固定辐照度 $E=3.5$），调用 `FP32` `shade_cook_torrance_ggx()` 计算 Reinhard + IEC sRGB `[0, 1]` 感知帧 $\hat{I}_{\text{sRGB}}^{(k)}, I_{\text{sRGB}}^{(k)}$（天然有界防 HDR 梯度爆炸且与评测空间直接对齐）；
+   - **一阶量级对齐与防死梯度契约**：法线项改用一阶单位向量 L1（$\|\hat{\mathbf{n}}-\mathbf{n}\|_1$，消除二阶 $1-\cos\theta$ 相对 L1 弱 $2{,}400\times$ 的梯度饿死）；`albedo`/`metallic` 直接监督未截断 $\mathbf{y}_a, y_m$；粗糙度对数项使用 `r_safe = ste_clamp(y_r, 0.0, 1.0)`：
+   $$\mathcal{L}_{\text{phys}} = 1.0\|\mathbf{y}_a - \mathbf{a}_{\text{lin}}\|_1 + 1.0\|\hat{\mathbf{n}} - \mathbf{n}\|_1 + 0.5\|\log(r_{\text{safe}}+0.05)-\log(r+0.05)\|_1 + 0.5\|y_m - m\|_1 + 0.5\,\frac{1}{4}\sum_{k=1}^{4}\|\hat{I}_{\text{sRGB}}^{(k)} - I_{\text{sRGB}}^{(k)}\|_1$$
    - 严禁在测试集上调参；直接复用主矩阵中对应 20 次 `TexMSE` 结果构成 `Table III` 配对消融对照。
 
 ---
