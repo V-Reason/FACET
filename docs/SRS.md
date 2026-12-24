@@ -1,7 +1,7 @@
 # FACET 双轨一体化需求规格说明书（SRS）
 
-> **文档编号**：`FACET-SRS-1.1`  
-> **状态**：正式基线（Frozen Baseline v1.1）  
+> **文档编号**：`FACET-SRS-1.1.1`  
+> **状态**：正式基线（Frozen Baseline v1.1.1）  
 > **生效日期**：2026-12-24  
 > **唯一真源路径**：`docs/SRS.md`（位于 `FACET` 开源仓库根目录）  
 > **适用规范**：轻量级 IEEE 830 / ISO/IEC/IEEE 29148（唯一需求编号、MoSCoW 优先级、可量化验收判据与全链路需求追踪矩阵 RTM）
@@ -12,6 +12,7 @@
 | :---: | :---: | :--- |
 | `v1.0` | 2026-12-24 | 初版双轨一体化需求基线落地（52 条需求与全链路 RTM）。 |
 | `v1.1` | 2026-12-24 | 依据技术审查报告 `docs/reviews/SRS_v1.0_Review_Report.md` 完成全部阻断级与高危工程缺陷收敛：① 锁定 `FP16` 解码 / `FP32` GGX + Reinhard 色调映射精度隔离并重写分层 `NFR-02`；② 补全 `Local 2D-RBF` 与 `Grid-KAN` 无歧义闭式数学定义；③ 锁定 OpenGL `+Y` 法线规范与主矩阵默认 MSE 损失（修正 P0 训练计数为 260 次）；④ 固化 64-Byte `FacetHeader` 精确内存布局、Vulkan Fragment 管线、`VkImage` TMU vs. `SSBO` 路径与 `CoopVec` 7→8/16 运行时对齐；⑤ 补全 `Compressonator`/`astcenc` 编码参数、训练步数与指标子参数；⑥ 修正 `NFR-03` CV 公式、解除 `P0→P1` 优先级倒挂、补全 `\FLIP` 宏声明并清理开源仓私有路径污染。 |
+| `v1.1.1` | 2026-12-24 | ① 依据工程实际信息密度，取消论文页数上限约束（保留课程硬性下限 $\ge 8$ 页双栏含 References，不设上限，各节具体篇幅在 Phase 4 成文时按内容自然展开）；② 同步 Python 3.13 + CUDA 12.8 实测工具链基线。 |
 
 ---
 
@@ -71,7 +72,7 @@ flowchart LR
 ### 2.2 交付基线与 MoSCoW 优先级策略
 * **唯一交付基线**：完整全量 `FACET` 双栈评测系统与 $\ge 8$ 页 IEEE 英文论文为唯一交付基线，不设降级回退分支。
 * **严格优先级隔离原则（零 `P0→P1` 反向依赖）**：
-  - **`P0`（Must-Have 核心闭环）**：构成完整 8 页论文科学闭环、双栈分层一致性验证与硬件协同结论的全部必备功能、**5 类核心神经表征**、2 类块压缩锚点及全部论文规范。所有 `P0` 需求均可独立完成验收，**严禁反向依赖任何 `P1` 条目**。
+  - **`P0`（Must-Have 核心闭环）**：构成完整 IEEE 论文（$\ge 8$ 页双栏，不设上限）科学闭环、双栈分层一致性验证与硬件协同结论的全部必备功能、**5 类核心神经表征**、2 类块压缩锚点及全部论文规范。所有 `P0` 需求均可独立完成验收，**严禁反向依赖任何 `P1` 条目**。
   - **`P1`（Should-Have 可选增强）**：在 `P0` 核心闭环跑通后补齐的增强项，包括 `FR-05`（`Multi-Res HashGrid + Tiny MLP` 同族哈希冲突对照）、`FR-18`（交互式/离屏 HDRI 材质球展示导出）与 `CR-04`（开源仓库公开发布修饰）。若 `FR-05` 交付，则无缝扩展纳入全部评测表格与图表作为第 6 类神经表征。
 
 ### 2.3 目标硬件与软件运行环境约束
@@ -169,19 +170,19 @@ flowchart LR
 
 ## 7. 论文产品与排版需求（Paper Product Requirements）
 
-> 本节固化经中文快速原型审阅确认的 8 页 IEEE Transactions 双栏结构、图表与排版契约。
+> 本节固化经中文快速原型审阅确认的 IEEE Transactions 双栏结构、图表与排版契约（**仅锁定课程下限 $\ge 8$ 页，取消页数上限**，具体最终页数与各节展开深度在 Phase 4 正式撰写阶段按实验信息密度自然确定）。
 
 | 需求 ID | 优先级 | 需求项 | 规格描述与量化验收判据 |
 | :---: | :---: | :--- | :--- |
-| **`PR-01`** | `P0` | 模板、署名与页数硬性红线 | 强制使用官方 `IEEEtran.cls`（`journal` 双栏紧凑模式），**单人独立完成**；最终编译 PDF 严格满足 **$\ge 8$ 页双栏（含 References）**，目标精确排布在 **8.00–8.25 页**区间，末页视觉填充度 $\ge 70\%$。 |
+| **`PR-01`** | `P0` | 模板、署名与页数下限红线 | 强制使用官方 `IEEEtran.cls`（`journal` 双栏紧凑模式），**单人独立完成**；最终编译 PDF 严格满足 **$\ge 8$ 页双栏（含 References）**，**不设页数上限**（允许按工程实验与图表密度自然展开，仅要求末页视觉排版均衡、避免孤行寡段）。 |
 | **`PR-02`** | `P0` | 题名、摘要与关键词契约 | 英文题名锁定为 *FACET: Benchmarking Inductive Biases and Shader Co-Design of Compact Neural Representations for Relightable PBR Materials*；Abstract 严格控制在 **190–220 词**（背景痛点 → 双社区空白与基准 → 核心定量发现 → CoopVec 硬件加速结论）；配置 5 个精准 `Index Terms`。 |
-| **`PR-03`** | `P0` | Introduction 逻辑三角与三点式贡献 | 篇幅约 **1.00 页**（含首页右上角单栏 Fig. 1）：按 **Background → Challenge → Impact** 递进论述 Motivation；客观引用 NTC/NAM/TSNC/AF-NTC 与 ML INR 社区以精准锚定“双社区断层”真实 Knowledge Gap（杜绝伪空白）；显式提出 **RQ1–RQ3**，并在引言末尾采用**标准三点式（Bullet Points）**总结 3 条贡献。 |
-| **`PR-04`** | `P0` | 批判性 Related Work 规范 | 篇幅约 **1.00 页**；严格分为 **II-A 硬件纹理块压缩**、**II-B 机器学习函数逼近与 INR（全局谱 vs. 连续局部 RBF/KAN vs. 离散网格）**、**II-C 实时神经材质与着色器硬件协同** 三条脉络横向对比批判，严禁流水账式罗列摘要。 |
-| **`PR-05`** | `P0` | Benchmark 五要素完整呈现 | Section III 篇幅约 **1.75 页**（含跨栏 Fig. 2 与 Table I）；完整清晰交代 Benchmark 五要素（Task、16 套分层 Data、三维 Metrics、等码率/正交解析光/防漂移 Protocol、5 类 P0 [+ 可选 P1 HashGrid] + 2 硬件 Baselines），并用 `equation` 环境给出 `FP32` GGX/Reinhard 方程（`Eq. 1`）与严格 Iso-bpp 公式（`Eq. 2`）。 |
-| **`PR-06`** | `P0` | 实验分析与正交消融论证深度 | Section IV 篇幅约 **2.25 页**（含 Table II、Fig. 3、Table III、Fig. 4）；分三子节精准回应 RQ1–RQ3：① **IV-A 主矩阵与失效模态剖析**（在统一 `Isotropic Texture MSE` 基准下定量揭示贴图 PSNR 与重打光 `\FLIP` 秩相关背离，剖析 5 类 P0 模型结构失效；若交付 P1 `FR-05` 则增补哈希冲突 vs. 稠密金字塔对照段落）；② **IV-B 物理引导损失消融**（给出对数压缩混合损失 `Eq. 3`，分离“目标失配”与“归纳偏置瓶颈”）；③ **IV-C 原生着色器微架构归因与 CoopVec 实测**（量化解释 `VkImage` TMU、存算解耦、SFU/样条非规整访存与 Tensor Core 加速收益）。 |
-| **`PR-07`** | `P0` | Discussion、Limitations 与 Conclusion | Section V（约 **0.50 页**）结合机器学习理论综合解释现象，并坦诚列出 **3 条具体且有据可依的技术局限**（单级 $1024^2$ 未含连续多级 Mipmap 流式切换、单层各向同性 GGX 未含各向异性/次表面散射、桌面独立 GPU 未测移动端原生 ASTC 硬件能耗）；Section VI（约 **0.25 页**）正面回应 RQ1–RQ3 并提炼 **3 条可操作实时神经着色器工程选型法则**。严禁空泛套话。 |
+| **`PR-03`** | `P0` | Introduction 逻辑三角与三点式贡献 | 含首页右上角单栏 Fig. 1：按 **Background → Challenge → Impact** 递进论述 Motivation；客观引用 NTC/NAM/TSNC/AF-NTC 与 ML INR 社区以精准锚定“双社区断层”真实 Knowledge Gap（杜绝伪空白）；显式提出 **RQ1–RQ3**，并在引言末尾采用**标准三点式（Bullet Points）**总结 3 条贡献。 |
+| **`PR-04`** | `P0` | 批判性 Related Work 规范 | 严格分为 **II-A 硬件纹理块压缩**、**II-B 机器学习函数逼近与 INR（全局谱 vs. 连续局部 RBF/KAN vs. 离散网格）**、**II-C 实时神经材质与着色器硬件协同** 三条脉络横向对比批判，严禁流水账式罗列摘要。 |
+| **`PR-05`** | `P0` | Benchmark 五要素完整呈现 | Section III（含跨栏 Fig. 2 与 Table I）：完整清晰交代 Benchmark 五要素（Task、16 套分层 Data、三维 Metrics、等码率/正交解析光/防漂移 Protocol、5 类 P0 [+ 可选 P1 HashGrid] + 2 硬件 Baselines），并用 `equation` 环境给出 `FP32` GGX/Reinhard 方程（`Eq. 1`）与严格 Iso-bpp 公式（`Eq. 2`）。 |
+| **`PR-06`** | `P0` | 实验分析与正交消融论证深度 | Section IV（含 Table II、Fig. 3、Table III、Fig. 4，可按需增补材质分组细分表/附加可视化图）：分三子节精准回应 RQ1–RQ3：① **IV-A 主矩阵与失效模态剖析**（在统一 `Isotropic Texture MSE` 基准下定量揭示贴图 PSNR 与重打光 `\FLIP` 秩相关背离，剖析 5 类 P0 模型结构失效；若交付 P1 `FR-05` 则增补哈希冲突 vs. 稠密金字塔对照段落）；② **IV-B 物理引导损失消融**（给出对数压缩混合损失 `Eq. 3`，分离“目标失配”与“归纳偏置瓶颈”）；③ **IV-C 原生着色器微架构归因与 CoopVec 实测**（量化解释 `VkImage` TMU、存算解耦、SFU/样条非规整访存与 Tensor Core 加速收益）。 |
+| **`PR-07`** | `P0` | Discussion、Limitations 与 Conclusion | Section V 结合机器学习理论综合解释现象，并坦诚列出 **3 条具体且有据可依的技术局限**（单级 $1024^2$ 未含连续多级 Mipmap 流式切换、单层各向同性 GGX 未含各向异性/次表面散射、桌面独立 GPU 未测移动端原生 ASTC 硬件能耗）；Section VI 正面回应 RQ1–RQ3 并提炼 **3 条可操作实时神经着色器工程选型法则**。严禁空泛套话。 |
 | **`PR-08`** | `P0` | 核心图表与跨栏表格版面规格 | 冻结 4 幅核心图与 3 张核心表（默认覆盖全部 5 类 P0 神经模型 + 2 硬件基线；若交付 P1 `FR-05` 则同步增列第 6 行）：<br>• **Fig. 1（单栏 Teaser，自动+精修）**：6.00 bpp 相近贴图 PSNR 下的掠射角重打光高光崩坏对比 + `\FLIP` 误差条；<br>• **Fig. 2（跨栏系统架构图，人工矢量绘制 `fig2_arch.pdf`）**：PyTorch → `.facet` → Vulkan Fullscreen Fragment（`VkImage` TMU / `SSBO` / `CoopVec` / `BCn`）双栈架构与 `FP16→FP32` 误差传播链路；<br>• **Fig. 3（跨栏多材质拼图，自动生成）**：4 类材质重打光局部放大（含定性 IBL 材质球）+ 法线角误差 & `\FLIP` 热力图；<br>• **Fig. 4（跨栏三联矢量曲线，自动生成）**：(a) bpp vs. `\FLIP` RD 曲线（含 `BCn-Mip` 6→24 bpp 虚线连接）、(b) 贴图 PSNR vs. 重打光 `\FLIP` 散点脱节图、(c) 1080p 帧耗时（对数轴）vs. `\FLIP` 三维帕累托前沿；<br>• **Table I（跨栏预算配平表）**：1.50/6.00/12.00/24.00 bpp 预算切分（`BCn-Mip` 12.00 bpp 明确记 `—`）；<br>• **Table II（跨栏全指标主结果大表）**：贴图域 + 着色域 + 效率域全景，同码率神经方法最优 **加粗**、次优 <u>下划线</u>；<br>• **Table III（单栏消融表）**：6.00 bpp `Isotropic Texture MSE` vs. `Physically-Guided Hybrid Loss` 定量对比。 |
-| **`PR-09`** | `P0` | 参考文献质量与管理规范 | References 占约 **0.75–1.00 页**，配置 **30–35 篇**高质量文献，主体选自 **ACM TOG (SIGGRAPH/SIGGRAPH Asia)、NeurIPS、ICML、ICLR、CVPR、EGSR、HPG、JCGT** 等 CCF-A / 图形顶会顶刊及 Khronos/Microsoft 官方技术规范；全部经 `paper/references.bib` 管理，正文严禁照抄原句，须 Paraphrase 改写并准确标注 `\cite{}`。 |
+| **`PR-09`** | `P0` | 参考文献质量与管理规范 | 配置 **$\ge 30$ 篇**高质量文献，主体选自 **ACM TOG (SIGGRAPH/SIGGRAPH Asia)、NeurIPS、ICML、ICLR、CVPR、EGSR、HPG、JCGT** 等 CCF-A / 图形顶会顶刊及 Khronos/Microsoft 官方技术规范；全部经 `paper/references.bib` 管理，正文严禁照抄原句，须 Paraphrase 改写并准确标注 `\cite{}`。 |
 | **`PR-10`** | `P0` | 英文学术写作与人工去 AI 腔流程 | 严格执行“**中文逻辑精稿 → 英文学术改写 → 人工逐句去 AI 腔**”三步工作流：强制剔除 AI 常见的“防御性叠甲”与 5 行级嵌套长难句（目标平均单句 $\le 25\text{–}30$ 词），人工核准机器学习与图形学核心术语。 |
 | **`PR-11`** | `P0` | 双环境 LaTeX 编译、`\FLIP` 宏与源码规范 | 主编译环境为本地 **TeX Live 2026**（`latexmk -pdf` 零 Error、零未解析引用 `?`、零严重 Overfull `\hbox`）；导言区显式声明 `\usepackage{graphicx}` 与 `\newcommand{\FLIP}{\protect\reflectbox{F}LIP}`；不引入 Overleaf 缺失的非标宏包以保证 **Overleaf 100% 兼容**；`.tex` 源码严格遵守**一句一行**（空一行分段），插图统一置于 `paper/figures/`。 |
 | **`PR-12`** | `P0` | 论文数据 100% 可追溯红线 | 正文、摘要、Table I–III 及 Fig. 1/3/4 出现的所有定量数字必须直接源自 `artifacts/metrics_summary.csv` 与对应原始实验日志，严禁任何手动估算或无据润色。 |
@@ -192,7 +193,7 @@ flowchart LR
 
 | 合规/门禁 ID | 优先级 | 门禁名称 | 硬性准出条件（Exit Criteria） |
 | :---: | :---: | :--- | :--- |
-| **`CR-01`** | `P0` | 四阶段研发硬性门禁（Phase 1–4） | • **Phase 1 Gate**：16 套 OpenGL `+Y` 材质完成清洗与法线球抽检（`DR-01/02`）、正交解析光真值与 `BCn-Mip`/`ASTC-Var` 质量基线落盘（`DR-03~06`）。<br>• **Phase 2 Gate**：5 类 P0 核心模型完成 240 次 MSE 主矩阵 + 20 次 6.00 bpp 对数混合损失消融与 `.facet` 导出（`FR-01~04, FR-06~09`），定量复现贴图–着色保真度脱节现象（*P1 扩展门禁：若启用 `FR-05` 则补跑 52 次 `HashGrid`*）。<br>• **Phase 3 Gate**：`vk_facet` Fullscreen Fragment 管线零 Validation Error 跑通 5 类 P0 模型标量 `FP16`、`VK_NV_cooperative_vector` 与 `BCn-Mip` TMU，全模型通过 `NFR-02` 两级一致性校验且 3 轮计时 $\text{CV} < 2.0\%$（`NFR-03`）（*P1 扩展门禁：若启用 `FR-05` 则同步通过 `HashGrid` `SSBO` 校验与计时*）。<br>• **Phase 4 Gate**：Fig. 1/3/4 自动出图、Fig. 2 人工矢量图与 Table I–III 全部就绪，本地 TeX Live 2026 编译出 8.00–8.25 页零报错英文终稿 PDF。 |
+| **`CR-01`** | `P0` | 四阶段研发硬性门禁（Phase 1–4） | • **Phase 1 Gate**：16 套 OpenGL `+Y` 材质完成清洗与法线球抽检（`DR-01/02`）、正交解析光真值与 `BCn-Mip`/`ASTC-Var` 质量基线落盘（`DR-03~06`）。<br>• **Phase 2 Gate**：5 类 P0 核心模型完成 240 次 MSE 主矩阵 + 20 次 6.00 bpp 对数混合损失消融与 `.facet` 导出（`FR-01~04, FR-06~09`），定量复现贴图–着色保真度脱节现象（*P1 扩展门禁：若启用 `FR-05` 则补跑 52 次 `HashGrid`*）。<br>• **Phase 3 Gate**：`vk_facet` Fullscreen Fragment 管线零 Validation Error 跑通 5 类 P0 模型标量 `FP16`、`VK_NV_cooperative_vector` 与 `BCn-Mip` TMU，全模型通过 `NFR-02` 两级一致性校验且 3 轮计时 $\text{CV} < 2.0\%$（`NFR-03`）（*P1 扩展门禁：若启用 `FR-05` 则同步通过 `HashGrid` `SSBO` 校验与计时*）。<br>• **Phase 4 Gate**：Fig. 1/3/4 自动出图、Fig. 2 人工矢量图与 Table I–III 全部就绪，本地 TeX Live 2026 编译出 $\ge 8$ 页（不设上限、末页排版均衡）零报错英文终稿 PDF。 |
 | **`CR-02`** | `P0` | 学术诚信与 AI 辅助边界合规 | 严格遵守学术诚信红线：严禁由 AI 端到端直出全文；AI 仅用于语言翻译、语法润色、LaTeX 排版与工程辅助；所有实验数据与代码须保留单卡可复现记录以备核查。 |
 | **`CR-03`** | `P0` | 最终学术提交与成品归档门禁 | 终稿 PDF 通过 `PR-01`~`PR-12` 全部自查项后，归档一份成品副本至外部课程提交区 `<COURSE_SUBMISSION_DIR>`，并按课程平台要求在截止时间前完成提交确认。 |
 | **`CR-04`** | `P1` | 开源作品集发布就绪度 | 本仓库根目录 `README.md` 补全一键复现命令、核心结果总览与开源许可证（MIT/Apache-2.0），Git 历史干净无大体积二进制或私有文件污染，可直接推送至 GitHub 公开展示。 |
