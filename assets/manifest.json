@@ -1,0 +1,702 @@
+{
+  "schema_version": 1,
+  "spec_version": "FACET-SRS-1.1",
+  "uncompressed_bpp": 56.0,
+  "canonical_normal_convention": "opengl_plus_y",
+  "material_count": 16,
+  "categories": [
+    "high_freq_hard",
+    "low_rough_metal",
+    "sharp_edge_mixed",
+    "woven_fabric"
+  ],
+  "materials": [
+    {
+      "material_id": "m01_metal_plate",
+      "polyhaven_id": "metal_plate",
+      "category": "low_rough_metal",
+      "description": "Brushed bare metal plate with fine directional scratches and specular response",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "polyhaven_metal_map",
+      "roughness_calibration": {
+        "method": "affine_p01_p99",
+        "src_p01_p99": [
+          0.2933,
+          0.7963
+        ],
+        "target_range": [
+          0.1,
+          0.32
+        ]
+      },
+      "source_urls": {
+        "page": "https://polyhaven.com/a/metal_plate",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_rough_1k.png",
+        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_metal_1k.png"
+      },
+      "canonical_npz": "assets/materials/m01_metal_plate/canonical.npz",
+      "canonical_sha256": "eb14ad899cf5b5dad286cad91b51dc183abe1220bad926a274edfdbb87a42e97",
+      "stats": {
+        "albedo_lin_mean": [
+          0.0491,
+          0.0336,
+          0.0123
+        ],
+        "roughness_mean": 0.2294,
+        "roughness_p10_p90": [
+          0.1845,
+          0.278
+        ],
+        "metallic_mean": 0.3857,
+        "metallic_max": 0.96,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m02_metal_plate_02",
+      "polyhaven_id": "metal_plate_02",
+      "category": "low_rough_metal",
+      "description": "Industrial machined metal plate with subtle specular variation",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "polyhaven_metal_map",
+      "roughness_calibration": {
+        "method": "affine_p01_p99",
+        "src_p01_p99": [
+          0.2798,
+          0.9399
+        ],
+        "target_range": [
+          0.1,
+          0.34
+        ]
+      },
+      "source_urls": {
+        "page": "https://polyhaven.com/a/metal_plate_02",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate_02/metal_plate_02_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate_02/metal_plate_02_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate_02/metal_plate_02_rough_1k.png",
+        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate_02/metal_plate_02_metal_1k.png"
+      },
+      "canonical_npz": "assets/materials/m02_metal_plate_02/canonical.npz",
+      "canonical_sha256": "f6490ca4a8a738750d1a2d65951d28fd61124c7eceb9eeea12a6c986ef06636c",
+      "stats": {
+        "albedo_lin_mean": [
+          0.0904,
+          0.0668,
+          0.0481
+        ],
+        "roughness_mean": 0.2379,
+        "roughness_p10_p90": [
+          0.1714,
+          0.2929
+        ],
+        "metallic_mean": 0.9127,
+        "metallic_max": 0.9895,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m03_corrugated_iron",
+      "polyhaven_id": "corrugated_iron",
+      "category": "low_rough_metal",
+      "description": "Corrugated galvanized iron sheet with strong grazing-angle ridge highlights",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "directx",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "polyhaven_metal_map",
+      "roughness_calibration": {
+        "method": "affine_p01_p99",
+        "src_p01_p99": [
+          0.6458,
+          0.754
+        ],
+        "target_range": [
+          0.12,
+          0.32
+        ]
+      },
+      "source_urls": {
+        "page": "https://polyhaven.com/a/corrugated_iron",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron/corrugated_iron_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron/corrugated_iron_nor_dx_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron/corrugated_iron_rough_1k.png",
+        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron/corrugated_iron_metal_1k.png"
+      },
+      "canonical_npz": "assets/materials/m03_corrugated_iron/canonical.npz",
+      "canonical_sha256": "789e7cd90ddfef896790bef7552bca52f06cdb76a53568f61b22f74a5145c311",
+      "stats": {
+        "albedo_lin_mean": [
+          0.4051,
+          0.4513,
+          0.4279
+        ],
+        "roughness_mean": 0.2236,
+        "roughness_p10_p90": [
+          0.1686,
+          0.2861
+        ],
+        "metallic_mean": 0.9889,
+        "metallic_max": 1.0,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m04_corrugated_iron_02",
+      "polyhaven_id": "corrugated_iron_02",
+      "category": "low_rough_metal",
+      "description": "Fine-ribbed metallic iron panels with specular anisotropic-like ridges",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "polyhaven_metal_map",
+      "roughness_calibration": {
+        "method": "affine_p01_p99",
+        "src_p01_p99": [
+          0.426,
+          0.6401
+        ],
+        "target_range": [
+          0.09,
+          0.3
+        ]
+      },
+      "source_urls": {
+        "page": "https://polyhaven.com/a/corrugated_iron_02",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_02/corrugated_iron_02_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_02/corrugated_iron_02_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_02/corrugated_iron_02_rough_1k.png",
+        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_02/corrugated_iron_02_metal_1k.png"
+      },
+      "canonical_npz": "assets/materials/m04_corrugated_iron_02/canonical.npz",
+      "canonical_sha256": "7f373b2c529203dbb2458431a0721e83ef977769fb218846e28478e3e776e288",
+      "stats": {
+        "albedo_lin_mean": [
+          0.099,
+          0.0974,
+          0.0829
+        ],
+        "roughness_mean": 0.1835,
+        "roughness_p10_p90": [
+          0.1292,
+          0.2428
+        ],
+        "metallic_mean": 0.1984,
+        "metallic_max": 0.2,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m05_brick_floor",
+      "polyhaven_id": "brick_floor",
+      "category": "high_freq_hard",
+      "description": "High-frequency weathered masonry brick floor with mortar joints",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "constant_0.00",
+      "roughness_calibration": null,
+      "source_urls": {
+        "page": "https://polyhaven.com/a/brick_floor",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brick_floor/brick_floor_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brick_floor/brick_floor_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brick_floor/brick_floor_rough_1k.png",
+        "metallic": null
+      },
+      "canonical_npz": "assets/materials/m05_brick_floor/canonical.npz",
+      "canonical_sha256": "29ade88e98ef76ecd22b7f2e308ab844ee89b0af8f17743d5f2c5204a534eb55",
+      "stats": {
+        "albedo_lin_mean": [
+          0.1321,
+          0.0984,
+          0.0638
+        ],
+        "roughness_mean": 0.9709,
+        "roughness_p10_p90": [
+          0.9294,
+          1.0
+        ],
+        "metallic_mean": 0.0,
+        "metallic_max": 0.0,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m06_brick_pavement_02",
+      "polyhaven_id": "brick_pavement_02",
+      "category": "high_freq_hard",
+      "description": "Interlocking geometric brick pavement with sharp crevice normals",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "directx",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "constant_0.00",
+      "roughness_calibration": null,
+      "source_urls": {
+        "page": "https://polyhaven.com/a/brick_pavement_02",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brick_pavement_02/brick_pavement_02_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brick_pavement_02/brick_pavement_02_nor_dx_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brick_pavement_02/brick_pavement_02_rough_1k.png",
+        "metallic": null
+      },
+      "canonical_npz": "assets/materials/m06_brick_pavement_02/canonical.npz",
+      "canonical_sha256": "4056dc89593c93489f23d1134fdc7a9b0fb8f82571ad55ae6843ca9048d32852",
+      "stats": {
+        "albedo_lin_mean": [
+          0.0841,
+          0.0705,
+          0.0578
+        ],
+        "roughness_mean": 0.8802,
+        "roughness_p10_p90": [
+          0.8612,
+          0.9029
+        ],
+        "metallic_mean": 0.0,
+        "metallic_max": 0.0,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m07_japanese_stone_wall",
+      "polyhaven_id": "japanese_stone_wall",
+      "category": "high_freq_hard",
+      "description": "Carved irregular stone wall with strong albedo-normal cross-channel correlation",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "constant_0.00",
+      "roughness_calibration": null,
+      "source_urls": {
+        "page": "https://polyhaven.com/a/japanese_stone_wall",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/japanese_stone_wall/japanese_stone_wall_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/japanese_stone_wall/japanese_stone_wall_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/japanese_stone_wall/japanese_stone_wall_rough_1k.png",
+        "metallic": null
+      },
+      "canonical_npz": "assets/materials/m07_japanese_stone_wall/canonical.npz",
+      "canonical_sha256": "78a45982d32939ea755edbe37803c65447aead52b00baae14373a4eb0ee383b5",
+      "stats": {
+        "albedo_lin_mean": [
+          0.2104,
+          0.1946,
+          0.1671
+        ],
+        "roughness_mean": 0.7899,
+        "roughness_p10_p90": [
+          0.749,
+          0.8431
+        ],
+        "metallic_mean": 0.0,
+        "metallic_max": 0.0,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m08_coral_stone_wall",
+      "polyhaven_id": "coral_stone_wall",
+      "category": "high_freq_hard",
+      "description": "Porous micro-pitted coral stone wall stressing high-frequency normal reconstruction",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "constant_0.00",
+      "roughness_calibration": null,
+      "source_urls": {
+        "page": "https://polyhaven.com/a/coral_stone_wall",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coral_stone_wall/coral_stone_wall_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coral_stone_wall/coral_stone_wall_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coral_stone_wall/coral_stone_wall_rough_1k.png",
+        "metallic": null
+      },
+      "canonical_npz": "assets/materials/m08_coral_stone_wall/canonical.npz",
+      "canonical_sha256": "c81e3da52be42adcf2216985b56542d107fa7cb3994627fb776a2a5c6a443243",
+      "stats": {
+        "albedo_lin_mean": [
+          0.2867,
+          0.2341,
+          0.1766
+        ],
+        "roughness_mean": 0.7346,
+        "roughness_p10_p90": [
+          0.7137,
+          0.7569
+        ],
+        "metallic_mean": 0.0,
+        "metallic_max": 0.0,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m09_denim_fabric",
+      "polyhaven_id": "denim_fabric",
+      "category": "woven_fabric",
+      "description": "Diagonal twill denim weave testing periodic high-frequency spectral bias",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "constant_0.00",
+      "roughness_calibration": null,
+      "source_urls": {
+        "page": "https://polyhaven.com/a/denim_fabric",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/denim_fabric/denim_fabric_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/denim_fabric/denim_fabric_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/denim_fabric/denim_fabric_rough_1k.png",
+        "metallic": null
+      },
+      "canonical_npz": "assets/materials/m09_denim_fabric/canonical.npz",
+      "canonical_sha256": "57fa70003f63a36520267514fbe479fbca23008279471100696ed7cc7c63a30c",
+      "stats": {
+        "albedo_lin_mean": [
+          0.0876,
+          0.1758,
+          0.2777
+        ],
+        "roughness_mean": 0.8126,
+        "roughness_p10_p90": [
+          0.7569,
+          0.8667
+        ],
+        "metallic_mean": 0.0,
+        "metallic_max": 0.0,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m10_denim_fabric_03",
+      "polyhaven_id": "denim_fabric_03",
+      "category": "woven_fabric",
+      "description": "Fine-grain woven denim textile with tight thread-level micro-normals",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "polyhaven_metal_map",
+      "roughness_calibration": null,
+      "source_urls": {
+        "page": "https://polyhaven.com/a/denim_fabric_03",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/denim_fabric_03/denim_fabric_03_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/denim_fabric_03/denim_fabric_03_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/denim_fabric_03/denim_fabric_03_rough_1k.png",
+        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/denim_fabric_03/denim_fabric_03_metal_1k.png"
+      },
+      "canonical_npz": "assets/materials/m10_denim_fabric_03/canonical.npz",
+      "canonical_sha256": "3e84bb0498d40e9d611b46f56dbf78e1a3b0faa521abd0adcbebffa8662e31e1",
+      "stats": {
+        "albedo_lin_mean": [
+          0.0468,
+          0.1002,
+          0.1857
+        ],
+        "roughness_mean": 0.6902,
+        "roughness_p10_p90": [
+          0.6377,
+          0.7464
+        ],
+        "metallic_mean": 0.2319,
+        "metallic_max": 0.6808,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m11_cotton_jersey",
+      "polyhaven_id": "cotton_jersey",
+      "category": "woven_fabric",
+      "description": "Knit cotton jersey with periodic micro-loop normal modulation",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "polyhaven_metal_map",
+      "roughness_calibration": null,
+      "source_urls": {
+        "page": "https://polyhaven.com/a/cotton_jersey",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cotton_jersey/cotton_jersey_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cotton_jersey/cotton_jersey_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cotton_jersey/cotton_jersey_rough_1k.png",
+        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cotton_jersey/cotton_jersey_metal_1k.png"
+      },
+      "canonical_npz": "assets/materials/m11_cotton_jersey/canonical.npz",
+      "canonical_sha256": "fe092d4c74aac276028c41bbc50c4deeffdd4fd6a4c49c183282b500866bb22e",
+      "stats": {
+        "albedo_lin_mean": [
+          0.5418,
+          0.4049,
+          0.3368
+        ],
+        "roughness_mean": 0.8017,
+        "roughness_p10_p90": [
+          0.7403,
+          0.8642
+        ],
+        "metallic_mean": 0.0001,
+        "metallic_max": 0.0112,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m12_caban",
+      "polyhaven_id": "caban",
+      "category": "woven_fabric",
+      "description": "Heavy woven wool caban fabric with crisp grid fiber periodicity",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "polyhaven_metal_map",
+      "roughness_calibration": null,
+      "source_urls": {
+        "page": "https://polyhaven.com/a/caban",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/caban/caban_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/caban/caban_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/caban/caban_rough_1k.png",
+        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/caban/caban_metal_1k.png"
+      },
+      "canonical_npz": "assets/materials/m12_caban/canonical.npz",
+      "canonical_sha256": "f819711365f210af2153769e7fcde72d4daf09a50444c1992454a073a0fe03e4",
+      "stats": {
+        "albedo_lin_mean": [
+          0.6178,
+          0.132,
+          0.0011
+        ],
+        "roughness_mean": 0.8112,
+        "roughness_p10_p90": [
+          0.6849,
+          0.9313
+        ],
+        "metallic_mean": 0.033,
+        "metallic_max": 0.3503,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m13_metal_grate_rusty",
+      "polyhaven_id": "metal_grate_rusty",
+      "category": "sharp_edge_mixed",
+      "description": "Rusty industrial metal grate with sharp dielectric rust vs bare metal steps",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "polyhaven_metal_map",
+      "roughness_calibration": null,
+      "source_urls": {
+        "page": "https://polyhaven.com/a/metal_grate_rusty",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_grate_rusty/metal_grate_rusty_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_grate_rusty/metal_grate_rusty_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_grate_rusty/metal_grate_rusty_rough_1k.png",
+        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_grate_rusty/metal_grate_rusty_metal_1k.png"
+      },
+      "canonical_npz": "assets/materials/m13_metal_grate_rusty/canonical.npz",
+      "canonical_sha256": "3a51086cc0cdc1b781a79126a2572e5662ff8990a44c2112dbff5c34d07ead02",
+      "stats": {
+        "albedo_lin_mean": [
+          0.231,
+          0.0883,
+          0.0321
+        ],
+        "roughness_mean": 0.724,
+        "roughness_p10_p90": [
+          0.6,
+          0.8196
+        ],
+        "metallic_mean": 0.0837,
+        "metallic_max": 0.7765,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m14_rusty_metal_04",
+      "polyhaven_id": "rusty_metal_04",
+      "category": "sharp_edge_mixed",
+      "description": "Weathered steel with sharp metallic-to-oxide boundary masks",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "polyhaven_metal_map",
+      "roughness_calibration": null,
+      "source_urls": {
+        "page": "https://polyhaven.com/a/rusty_metal_04",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rusty_metal_04/rusty_metal_04_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rusty_metal_04/rusty_metal_04_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rusty_metal_04/rusty_metal_04_rough_1k.png",
+        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rusty_metal_04/rusty_metal_04_metal_1k.png"
+      },
+      "canonical_npz": "assets/materials/m14_rusty_metal_04/canonical.npz",
+      "canonical_sha256": "dd4028977bd8d4c14fa7f0af853b58258d930bde64a16ff970b2d0fb2fca68c2",
+      "stats": {
+        "albedo_lin_mean": [
+          0.1058,
+          0.0737,
+          0.0567
+        ],
+        "roughness_mean": 0.7035,
+        "roughness_p10_p90": [
+          0.5329,
+          0.8042
+        ],
+        "metallic_mean": 0.2124,
+        "metallic_max": 0.8679,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m15_painted_metal_shutter",
+      "polyhaven_id": "painted_metal_shutter",
+      "category": "sharp_edge_mixed",
+      "description": "Painted slatted shutter with crisp geometric edges and chipped coating",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "constant_0.00",
+      "roughness_calibration": null,
+      "source_urls": {
+        "page": "https://polyhaven.com/a/painted_metal_shutter",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/painted_metal_shutter/painted_metal_shutter_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/painted_metal_shutter/painted_metal_shutter_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/painted_metal_shutter/painted_metal_shutter_rough_1k.png",
+        "metallic": null
+      },
+      "canonical_npz": "assets/materials/m15_painted_metal_shutter/canonical.npz",
+      "canonical_sha256": "7da1a37171b39ad14cc72e6786051cf60859d07c9dd098ac93edc74e794809f6",
+      "stats": {
+        "albedo_lin_mean": [
+          0.2182,
+          0.232,
+          0.2417
+        ],
+        "roughness_mean": 0.6327,
+        "roughness_p10_p90": [
+          0.5913,
+          0.6863
+        ],
+        "metallic_mean": 0.0,
+        "metallic_max": 0.0,
+        "normal_max_unit_err": 0.0
+      }
+    },
+    {
+      "material_id": "m16_floor_tiles_02",
+      "polyhaven_id": "floor_tiles_02",
+      "category": "sharp_edge_mixed",
+      "description": "Glazed ceramic tiles with sharp low-roughness tile vs matte grout seams",
+      "license": "CC0-1.0",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "source_normal_convention": "opengl",
+      "canonical_normal_convention": "opengl_plus_y",
+      "metal_source": "constant_0.00",
+      "roughness_calibration": null,
+      "source_urls": {
+        "page": "https://polyhaven.com/a/floor_tiles_02",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/floor_tiles_02/floor_tiles_02_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/floor_tiles_02/floor_tiles_02_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/floor_tiles_02/floor_tiles_02_rough_1k.png",
+        "metallic": null
+      },
+      "canonical_npz": "assets/materials/m16_floor_tiles_02/canonical.npz",
+      "canonical_sha256": "4508fef6339e47dd73f6305e766e6891470481a0d155ee7d5a72f0a65cdb42f3",
+      "stats": {
+        "albedo_lin_mean": [
+          0.346,
+          0.2829,
+          0.2112
+        ],
+        "roughness_mean": 0.3825,
+        "roughness_p10_p90": [
+          0.302,
+          0.4667
+        ],
+        "metallic_mean": 0.0,
+        "metallic_max": 0.0,
+        "normal_max_unit_err": 0.0
+      }
+    }
+  ],
+  "showcase_hdris": [
+    {
+      "hdri_id": "hdri_outdoor",
+      "polyhaven_id": "aarfontein_dawn",
+      "description": "High-contrast outdoor dawn sky HDRI (CC0)",
+      "license": "CC0-1.0",
+      "usage": "qualitative_showcase_only_DR04",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/aarfontein_dawn_1k.hdr",
+      "path": "assets/hdri/hdri_outdoor.hdr",
+      "sha256": "12b13e0427bde2999e0e2572466ec0c3c818891364a50bd6bf5ccd6221993da2"
+    },
+    {
+      "hdri_id": "hdri_indoor",
+      "polyhaven_id": "brown_photostudio_02",
+      "description": "High-contrast studio lighting HDRI (CC0)",
+      "license": "CC0-1.0",
+      "usage": "qualitative_showcase_only_DR04",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/brown_photostudio_02_1k.hdr",
+      "path": "assets/hdri/hdri_indoor.hdr",
+      "sha256": "469abc5e6035b6c450bae8adbb448f8d1fa7c51d9e384e501516c28352c91b58"
+    }
+  ],
+  "qa_normal_spheres_grid": "artifacts/qa/normal_spheres_grid.png"
+}

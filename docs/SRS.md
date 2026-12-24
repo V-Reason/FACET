@@ -80,7 +80,7 @@ flowchart LR
   - 支持 `VK_NV_cooperative_vector` (rev 4)、`VK_KHR_cooperative_matrix` (rev 2)、`textureCompressionBC = true`；
   - **不支持** `textureCompressionASTC_LDR/HDR`（`= false`），桌面端严禁尝试硬件解码 ASTC。
 * **开发与编译工具链**：
-  - Python 栈：`uv` 管理的独立 **Python 3.11** 虚拟环境 + 官方 CUDA 12 PyTorch wheel；
+  - Python 栈：`uv` 管理的独立 **Python 3.13** 虚拟环境 + 官方 CUDA 12.8 PyTorch wheel；
   - C++ 栈：MSVC (Visual Studio Community) + CMake + Ninja + Vulkan SDK 1.4 + Slang 编译器；
   - 论文编译栈：本地 **TeX Live 2026**（`pdflatex` / `latexmk` / `bibtex`）为主，保持 Overleaf 100% 兼容。
 
@@ -160,7 +160,7 @@ flowchart LR
 | **`NFR-02`** | `P0` | 分层双栈数值一致性红线 + `FP32` 着色隔离 | ① **精度域强制隔离**：神经网络权重解码在 `FP16`（及 `UINT8` 特征表）执行，解码输出的 7 通道立即升精度至 **`FP32`**，后续法线重构、Cook-Torrance GGX、Reinhard 色调映射与 sRGB 编码全程强制 `FP32`。<br>② **Layer 1（7 通道原始解码缓冲一致性）**：同 `.facet` 权重下对比 PyTorch 量化解码与 Vulkan `--dump-raw`——纯 `SSBO`/MLP 模型（`Fourier-MLP`、`SIREN`、`Local 2D-RBF`、`Grid-KAN` 及可选 `HashGrid`）满足 $L_\infty < 1\times 10^{-3}$；硬件纹理采样模型（`Multi-Scale Grid` 使用 `VkImage` TMU 8-bit 亚纹素插值）满足 $\mathrm{MAE} < 5\times 10^{-4}$ 且 $P99.9 < 5\times 10^{-3}$。<br>③ **Layer 2（闭式重打光 sRGB 一致性）**：在 `DR-03` 解析光源 + Reinhard 色调映射后的 sRGB `[0,1]` 帧上，双栈逐像素 $\mathrm{MAE} < 5\times 10^{-4}$ 且 $P99.9 < 2\times 10^{-3}$（`CoopVec` 路径相对同模型 Scalar `FP16` 路径亦须满足同标准）。 |
 | **`NFR-03`** | `P0` | 硬件计时防漂移与可重复性 | Vulkan 计时须在插电 + Windows 高性能电源模式下运行，强制 200 帧预热 + 500 帧 `vkCmdWriteTimestamp2` 采样 + 配置间 1–2 s 冷却间隔（若驱动支持推荐配合 `nvidia-smi -lgc` 锁定稳态频点），实时记录 `gpu_clock_mhz` 与 `gpu_temp_c`；3 轮交错复测的 P50 耗时**变异系数（标准差/均值，$\mathrm{CV} = \sigma/\mu \times 100\%$）必须 $< 2.0\%$**。 |
 | **`NFR-04`** | `P0` | 硬件能力探测与严禁静默降级 | `vk_facet` 启动时必须显式查询 `textureCompressionBC`、`VK_NV_cooperative_vector` 及 `vkGetPhysicalDeviceCooperativeVectorPropertiesNV`；若设备不支持协作向量，调用 `--exec coopvec` 时必须清晰报错退出，严禁静默回退标量路径污染计时数据；桌面端严禁尝试硬件加载 ASTC。 |
-| **`NFR-05`** | `P0` | 零 Windows 源码编译依赖风险 | Python 栈固定通过 `uv venv --python 3.11` 与官方 CUDA 12 PyTorch wheel 构建，所有多尺度网格与哈希索引均用纯 PyTorch 矢量化张量运算实现，**严禁引入需在 Windows 本地编译 CUDA 扩展的 `tiny-cuda-nn` 等高脆性依赖**。 |
+| **`NFR-05`** | `P0` | 零 Windows 源码编译依赖风险 | Python 栈固定通过 `uv venv --python 3.13` 与官方 CUDA 12.8 PyTorch wheel 构建，所有多尺度网格与哈希索引均用纯 PyTorch 矢量化张量运算实现，**严禁引入需在 Windows 本地编译 CUDA 扩展的 `tiny-cuda-nn` 等高脆性依赖**。 |
 | **`NFR-06`** | `P0` | 确定性与单卡一键复现算力预算 | 全局锁定随机种子（默认 `seed = 42`）与确定性采样序列；全量 **P0 训练矩阵为 `240`（16×5×3 MSE 主矩阵）+ `20`（4×5 Hybrid 消融）= `260` 次训练**（统一 5,000 步，RTX 4060 预计总耗时 **4.0–6.5 小时**；若启用 P1 `FR-05` 则额外 +48 主矩阵 + 4 消融 = +52 次，约 +0.5 小时）；全量 Vulkan 着色器计时 **$< 5$ 分钟**。 |
 | **`NFR-07`** | `P0` | 纯英文 ASCII 路径与开源仓洁净度 | 全部代码、构建目录、资产清单与 LaTeX 源码均位于纯英文无空格仓库路径；`.gitignore` 屏蔽大型二进制资产、编译缓存与 LaTeX 辅助文件；仓内严禁残留历史废弃代号、个人私有本地路径、课程平台截图或次抛原型文件。 |
 | **`NFR-08`** | `P0` | GPU 防超时重置（Anti-TDR）安全约束 | `Local 2D-RBF`（固定 $3\times 3$ 邻域共 9 核）与 `Grid-KAN`（固定轻量 2 层 1D 样条边）的每纹素算力严格有界 $O(1)$，单帧 1080p 渲染耗时远低于 Windows WDDM TDR 阈值（2,000 ms），杜绝驱动重置。 |

@@ -40,6 +40,7 @@ vk_facet/.cache/
 *.spv
 
 # --- Large Datasets & Experiment Artifacts (Keep manifests/scripts, ignore heavy blobs) ---
+tools/
 assets/raw/
 assets/materials/
 assets/hdri/
@@ -49,6 +50,8 @@ assets/hdri/
 *.ktx2
 *.astc
 *.facet
+artifacts/qa/
+artifacts/baselines/
 artifacts/weights/
 artifacts/renders/
 artifacts/cache/
