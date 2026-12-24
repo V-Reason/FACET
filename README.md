@@ -22,7 +22,7 @@ FACET/
 ├── assets/         # 16 stratified 1K CC0 PBR materials, analytic light trajectories, showcase HDRIs
 ├── py_facet/       # uv Python 3.13 + CUDA 12.8 PyTorch stack: Iso-bpp balancer, 5+1 models, STE QAT, GGX, metrics & plots
 ├── vk_facet/       # C++20 Vulkan 1.4 + Slang offscreen evaluator: .facet loader, Scalar FP16 / CoopVec / BCn & VkQueryPool
-├── artifacts/      # Exported .facet weight packages, compressed KTX2/DDS textures, render caches & raw CSV logs
+├── artifacts/      # Exported .facet weight packages, compressed .dds/.astc textures, render caches & raw CSV logs
 └── paper/          # IEEE Transactions LaTeX source (IEEEtran.cls ready), figures/, references.bib
 ```
 

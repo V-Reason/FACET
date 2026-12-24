@@ -2,7 +2,7 @@
 
 > **文档归属**：`docs/03_verification/Test_Plan.md`  
 > **对齐基线**：`FACET-SRS-1.1.2`（全量 52 条需求与 `CR-01` 四阶段门禁）  
-> **状态**：Phase 1→2 冻结基线（Frozen v1.0）
+> **状态**：Phase 2 Entry Gate 冻结基线（Frozen v1.1）
 
 ---
 
@@ -39,9 +39,9 @@
 | 用例 ID | 映射需求 | 验证目标与断言判据 |
 | :---: | :---: | :--- |
 | **`TC-P2-01`** | `FR-01` | 全部 5 P0（+ P1 HashGrid）模型在 `1.50 / 6.00 / 12.00 bpp` 下的 `.facet` 实际总字节相对偏差均 $\le \pm 1.0\%$ |
-| **`TC-P2-02`** | `FR-02`–`FR-05`, `NFR-01` | 全部模型在 `Batch = 65,536` 前向 + 反向训练一步无 NaN/Inf，且 `torch.cuda.max_memory_allocated() <= 3.0 GiB` |
-| **`TC-P2-03`** | `FR-09`, `IR-01` | 全部模型导出 `.facet`：Header 严格 64B、分节 16B 对齐、`CRC32` 校验通过、篡改任意载荷 1 bit 触发校验失败；PyTorch 反序列化回读权重与前向输出逐字节误差 $= 0$ |
-| **`TC-P2-04`** | `FR-06` | 末段 20% STE 微调导出量化权重相对浮点权重，Relit PSNR 跌落 $\le 0.25\text{ dB}$ |
+| **`TC-P2-02`** | `FR-02`–`FR-05`, `NFR-01` | 全部模型在 `Batch = 65,536` 前/反向训练一步无 NaN/Inf 且 `torch.cuda.max_memory_allocated() <= 3.0 GiB`；并验证 `LLD v1.1` 数值契约：`SIREN` 4 隐层激活方差非坍塌（输出 std 与输入同阶）、`Local 2D-RBF` 精确拟合 `0.0/1.0` 且 $G=280$ 无 `FP16` 溢出、`Grid-KAN` 双层 `tanh` 域约束与 B 样条单位分解 $\sum_{m=0}^3 B_m(t)=1$、`UINT8` `UNORM` 反量化 `q/255.0 * unorm_scale + unorm_bias` 零误差 |
+| **`TC-P2-03`** | `FR-09`, `IR-01` | 全部模型导出 `.facet`：Header 严格 64B（含 `flags bit3` 与 32B `ModelMetaBase`）、分节 16B 对齐、`CRC32` 校验通过、篡改任意载荷 1 bit 触发校验失败；PyTorch 反序列化回读权重与前向输出逐字节误差 $= 0$ |
+| **`TC-P2-04`** | `FR-06` | 两层验证口径：① **Phase 2 Day-1 冒烟门禁**：在 `m01_blue_metal_plate` @ 6.00 bpp 上对全部 5 类 P0 模型执行 500 步快跑（含末段 STE 与 `.facet` 回读），确认收敛与 STE 管线无退化后再启动全量跑批；② **全量准出审计**：全量 260 次产物末段 20% STE 导出量化权重相对浮点权重，Relit PSNR 跌落 $\le 0.25\text{ dB}$ |
 | **`TC-P2-05`** | `FR-08` | 对数压缩 `PhysHybrid` 损失在低粗糙度金属（$r\approx 0.1$）与 $80^\circ$ 掠射光下多步反向传播梯度有限无爆炸 |
 | **`TC-P2-06`** | `CR-01` | 全量 P0 `240` MSE + `20` Hybrid 产物与 `artifacts/phase2_neural_summary.csv` 完整性校验（0 缺失、0 NaN、完整覆盖 `IR-02` 字段） |
 

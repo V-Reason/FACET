@@ -2,7 +2,7 @@
 
 > **文档归属**：`docs/02_design/HLD_System_Architecture.md`  
 > **对齐基线**：`FACET-SRS-1.1.2`（[01_requirements/SRS.md](../01_requirements/SRS.md)）  
-> **状态**：Phase 1→2 冻结基线（Frozen v1.0）  
+> **状态**：Phase 2 Entry Gate 冻结基线（Frozen v1.1）  
 > **架构决策索引**：[ADR-001](../adr/ADR-001_Dual_Stack_and_FP32_GGX.md)、[ADR-002](../adr/ADR-002_Dataset_Calibration_Codecs.md)
 
 ---
@@ -48,7 +48,10 @@ flowchart TB
     subgraph D4["Phase 1-4: 三维评估与出版级出图 (py_facet/metrics, plots)"]
         CANON & BCN & ASTC & FBIN & OUT3 --> EV["evaluator.py (FR-16)<br/>Texture + FP32 GGX Shading + Latency"]
         LG --> EV
-        EV --> CSV["artifacts/metrics_summary.csv<br/>(IR-02 33-col SSOT)"]
+        EV --> CSV1["artifacts/phase1_baselines_summary.csv (112 rows)<br/>+ artifacts/phase2_neural_summary.csv (260+ rows)"]
+        OUT3 --> MERGE["CSV Aggregator (IR-02)<br/>Merge Quality + Vulkan Bench Logs"]
+        CSV1 --> MERGE
+        MERGE --> CSV["artifacts/metrics_summary.csv<br/>(IR-02 33-col Paper SSOT)"]
         CSV --> PLT["paper/figures/*.pdf & paper/tables/*.tex<br/>-> IEEE Transactions PDF (>=8 pp)"]
     end
 ```
@@ -68,7 +71,7 @@ flowchart TB
 | `py_facet/models/` | Iso-bpp 字节自动配平器与 5 P0 (+ 1 P1) 神经表征（含 STE 伪量化与理论 MACs/Bytes 核算） | `FR-01`–`FR-05`, `NFR-01` | 输入 UV $\in [0,1]^2$ → 输出 7 通道 `FP32` 预测与精确字节构成 |
 | `py_facet/training/` | 5,000 步微批次训练引擎（4,000 AMP + 1,000 STE）、`TexMSE` 与对数防爆 `PhysHybrid` 损失、断点续训 | `FR-06`, `FR-08`, `NFR-06` | 输出训练权重、日志与显存峰值记录 |
 | `py_facet/export/` | 严格 64-Byte `FacetHeader` `.facet` 序列化/反序列化与 `CRC32`/`SHA256` 清单生成 | `FR-09`, `IR-01` | 输出 `artifacts/models/*.facet` 与 `artifacts/export_manifest.json` |
-| `py_facet/metrics/` | 贴图域 + 着色域（`LDR-FLIP 67 PPD`、`LPIPS AlexNet v0.1`、Top-10% 纯镜面 RMSE）+ 效率域聚合与 Spearman 检验 | `FR-16`, `IR-02` | 输出 `artifacts/phase1_baselines_summary.csv` 与 `artifacts/metrics_summary.csv` |
+| `py_facet/metrics/` | 贴图域 + 着色域（`LDR-FLIP 67 PPD`、`LPIPS AlexNet v0.1`、Top-10% 纯镜面 RMSE）+ 效率域聚合与 Spearman 检验 | `FR-16`, `IR-02` | 分阶段输出 `phase1_baselines_summary.csv` 与 `phase2_neural_summary.csv`，并与 Phase 3 Vulkan 计时日志归并为唯一论文真源 `artifacts/metrics_summary.csv` |
 | `py_facet/plots/` | 数据驱动矢量 PDF 图表（Fig. 1/3/4）与 LaTeX Table I–III 自动生成器 | `FR-17`, `PR-08`, `PR-12` | 输出 `paper/figures/` 与 `paper/tables/` |
 | `py_facet/cli.py` | 统一非交互 CLI 入口，强制全局 `seed=42` | `IR-03`, `NFR-06` | `uv run python -m py_facet.cli <subcmd>` |
 

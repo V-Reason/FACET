@@ -58,7 +58,7 @@ flowchart LR
     A["DR-01/02: 16 套 4x4 分层 1K PBR 数据集 (OpenGL +Y)"] --> B["py_facet: PyTorch 训练 / STE 伪量化 / FP32 可微 GGX"]
     A --> C["DR-05/06: Compressonator (BCn-Mip) & astcenc (ASTC-Var)"]
     B --> D["IR-01: .facet 64B-Header 平面二进制权重包"]
-    C --> E["KTX2/DDS 桌面硬件纹理 & ASTC 离线解码图"]
+    C --> E[".dds 桌面硬件纹理 & .astc 离线解码图"]
     D --> F["vk_facet: C++20 Vulkan 1.4 + Slang Fullscreen Fragment 评测核"]
     E --> F
     F --> G["路径 A: Scalar FP16 解码 (VkImage TMU / SSBO) + FP32 GGX"]
@@ -147,9 +147,9 @@ flowchart LR
 
 | 接口 ID | 优先级 | 接口名称 | 契约细节 |
 | :---: | :---: | :--- | :--- |
-| **`IR-01`** | `P0` | `.facet` 严格 64-Byte Header 平面二进制权重包契约 | 小端字节序（Little-Endian），Header 严格 **64 Bytes**，各数据分节起始偏移均为 16-Byte 对齐：<br>`[0..3] char magic[4]="FCT1"`；`[4..7] uint32 version=1`；`[8..11] uint32 model_type`（1=FourierMLP, 2=SIREN, 3=LocalRBF, 4=GridKAN, 5=MultiScaleGrid, 6=HashGrid）；`[12..15] uint32 loss_tag`（0=TexMSE, 1=PhysHybrid）；`[16..19] uint32 width=1024`；`[20..23] uint32 height=1024`；`[24..27] uint32 total_bytes`（精确文件总字节，上限 4 GiB）；`[28..31] uint32 flags`（bit0=OpenGL `+Y` 法线，bit1=`VkImage` `UNORM` 特征表，bit2=启用 STE）；`[32..35] uint32 meta_offset`；`[36..39] uint32 meta_size`；`[40..43] uint32 grid_offset`；`[44..47] uint32 grid_size`；`[48..51] uint32 decoder_offset`；`[52..55] uint32 decoder_size`；`[56..59] uint32 crc32`（IEEE 802.3 CRC32，严格校验字节区间 `[64 .. total_bytes-1]`）；`[60..63] uint32 reserved=0`。<br>全文件 `SHA256` 校验和独立记录于 `artifacts/export_manifest.json`，不占用二进制头。 |
+| **`IR-01`** | `P0` | `.facet` 严格 64-Byte Header 平面二进制权重包契约 | 小端字节序（Little-Endian），Header 严格 **64 Bytes**，各数据分节起始偏移均为 16-Byte 对齐：<br>`[0..3] char magic[4]="FCT1"`；`[4..7] uint32 version=1`；`[8..11] uint32 model_type`（1=FourierMLP, 2=SIREN, 3=LocalRBF, 4=GridKAN, 5=MultiScaleGrid, 6=HashGrid）；`[12..15] uint32 loss_tag`（0=TexMSE, 1=PhysHybrid）；`[16..19] uint32 width=1024`；`[20..23] uint32 height=1024`；`[24..27] uint32 total_bytes`（精确文件总字节，上限 4 GiB）；`[28..31] uint32 flags`（bit0=OpenGL `+Y` 法线，bit1=`VkImage` `UNORM` 特征表，bit2=启用 STE，bit3=`meta` 含 `UNORM` scale/bias `FP32` 数组）；`[32..35] uint32 meta_offset`；`[36..39] uint32 meta_size`；`[40..43] uint32 grid_offset`；`[44..47] uint32 grid_size`；`[48..51] uint32 decoder_offset`；`[52..55] uint32 decoder_size`；`[56..59] uint32 crc32`（IEEE 802.3 CRC32，严格校验字节区间 `[64 .. total_bytes-1]`）；`[60..63] uint32 reserved=0`。<br>全文件 `SHA256` 校验和独立记录于 `artifacts/export_manifest.json`，不占用二进制头。 |
 | **`IR-02`** | `P0` | 统一实验日志 CSV/JSON Schema | 主汇总表 `artifacts/metrics_summary.csv` 必选字段：`run_id, material_id, category, model, priority_tier, target_bpp, actual_bpp, loss_type, exec_path, albedo_psnr, normal_mae_deg, normal_p99_deg, rough_mae, metal_mae, relit_psnr, flip_mean, flip_p95, lpips_alex, spec_top10_rmse, train_sec, vk_1080p_p50_ms, vk_1080p_p95_ms, vk_1080p_iqr_ms, vk_run_cv_pct, gpu_clock_mhz, gpu_temp_c, macs_per_texel, bytes_per_texel, layer1_max_abs_err, layer1_mae, layer1_p999, layer2_mae, layer2_p999`。 |
-| **`IR-03`** | `P0` | 双栈无交互 CLI 接口契约 | • Python 栈：`uv run python -m py_facet.cli <prepare\|train\|export\|eval\|plot> --config <yaml>`<br>• Vulkan 核：`vk_facet.exe --mode <parity\|bench\|bcn> --input <path.facet\|ktx2> --lights <lights_quant.json> --exec <scalar\|coopvec\|tmu> --res <1024\|1080p> [--dump-raw] [--dump-relit] --out <dir>`<br>成功返回 `0`，参数/扩展/CRC/校验失败返回非零码并向 `stderr` 打印结构化诊断。 |
+| **`IR-03`** | `P0` | 双栈无交互 CLI 接口契约 | • Python 栈：`uv run python -m py_facet.cli <prepare\|train\|export\|eval\|plot> --config <yaml>`<br>• Vulkan 核：`vk_facet.exe --mode <parity\|bench\|bcn> --input <path.facet\|dds_dir> --lights <lights_quant.json> --exec <scalar\|coopvec\|tmu> --res <1024\|1080p> [--dump-raw] [--dump-relit] --out <dir>`<br>成功返回 `0`，参数/扩展/CRC/校验失败返回非零码并向 `stderr` 打印结构化诊断。 |
 | **`IR-04`** | `P0` | 资产清单与论文图表路径绑定 | `assets/manifest.json` 为 16 套材质与数据源信息的唯一入口；`FR-17` 自动生成资产固定落盘至 `paper/figures/fig1_teaser.pdf`、`fig3_qualitative.pdf`、`fig4_pareto.pdf` 及 `paper/tables/table1_budget.tex`、`table2_main.tex`、`table3_ablation.tex`；人工矢量绘制的系统架构图单独归档至 `paper/figures/fig2_arch.pdf`（见 `PR-08`）。 |
 
 ---
@@ -207,7 +207,7 @@ flowchart LR
 
 | 关联主线 | 门禁级别 | 需求 ID 集合 | 所属研发阶段 | 对应论文章节 / 图表 / 交付落点 | 验证方式 |
 | :--- | :---: | :--- | :---: | :--- | :--- |
-| **物理数据与块压缩底座** | `P0 核心` | `DR-01`, `DR-02`, `DR-03`, `DR-04`, `DR-05`, `DR-06`, `IR-04` | Phase 1 | Section III-A/C/D, Table I, Table II (`BCn-Mip`/`ASTC-Var` 行) | 清单脚本校验 + 法线球抽检 + `KTX2`/PNG 读回测试 |
+| **物理数据与块压缩底座** | `P0 核心` | `DR-01`, `DR-02`, `DR-03`, `DR-04`, `DR-05`, `DR-06`, `IR-04` | Phase 1 | Section III-A/C/D, Table I, Table II (`BCn-Mip`/`ASTC-Var` 行) | 清单脚本校验 + 法线球抽检 + `.dds`/`.astc` 头校验与读回测试 |
 | **RQ1：跨范式等码率归纳偏置与误差传播** | `P0 核心` | `FR-01`, `FR-02`, `FR-03`, `FR-04`, `FR-06`, `FR-07`, `FR-09`, `FR-16`, `IR-01`, `IR-02`, `NFR-01`, `NFR-05`, `NFR-06` | Phase 2 | Section III-B/C/E, Section IV-A, Eq. 1–2, Fig. 1, Fig. 3, Fig. 4(a)(b), Table I, Table II | 字节预算审计 ($\le \pm 1\%$) + VRAM 监控 ($\le 3\text{ GB}$) + 64B Header/CRC 校验 |
 | **RQ2：物理引导训练目标对齐消融** | `P0 核心` | `FR-07`, `FR-08`, `FR-16`, `IR-02` | Phase 2 | Section IV-B, Eq. 3, Table III | 20 组新增对数混合损失 + 20 组主矩阵 MSE 复用对照 |
 | **RQ3：原生着色器执行与 CoopVec 硬件协同** | `P0 核心` | `FR-10`, `FR-11`, `FR-12`, `FR-13`, `FR-14`, `FR-15`, `IR-01`, `IR-02`, `IR-03`, `NFR-02`, `NFR-03`, `NFR-04`, `NFR-08` | Phase 3 | Section III-E, Section IV-C, Fig. 2, Fig. 4(c), Table II (效率列) | Validation Layers (0 Err) + `NFR-02` 两级校验 + 3 轮计时 $\text{CV} < 2.0\%$ |

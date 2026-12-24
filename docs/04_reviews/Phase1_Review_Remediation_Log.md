@@ -87,4 +87,23 @@
 | `DR-05` / `DR-06` | 192 DDS + 192 ASTC 头部/载荷校验 100% 通过，Phase 3 混合 DDS 加载契约已冻结 | **✅ PASS** |
 | `FR-07` / `FR-16` / `IR-02` | `FP32` GGX 极限梯度单测通过；112 行 CSV 33 列无缺失、0 单调性违例、Spearman 检验落地 | **✅ PASS** |
 | `NFR-05` / `NFR-07` | Python 3.13.9 + CUDA 12.8 依赖锁定；Git 仓库零大体积二进制污染 | **✅ PASS** |
-| **Phase 1→2 前置文档** | `SRS v1.1.2`、`HLD`、`LLD_Neural_Models_and_Facet_Format`、`Test_Plan`、`ADR-001`、`ADR-002` 全量冻结 | **✅ READY FOR PHASE 2** |
+| **Phase 1→2 前置文档** | `SRS v1.1.2`、`HLD v1.1`、`LLD_Neural_Models_and_Facet_Format v1.1`、`Test_Plan v1.1`、`ADR-001`、`ADR-002` 全量冻结 | **✅ GO FOR PHASE 2** |
+
+---
+
+## 5. Phase 1.5 全量文档审查闭环与 Phase 2 准入门禁签收（`GO FOR PHASE 2`）
+
+针对 Phase 1.5 文档独立审查报告 [Phase1.5_Docs_Audit_and_Phase2_Entry_Gate.md](Phase1.5_Docs_Audit_and_Phase2_Entry_Gate.md)（原裁定：`HOLD FOR LLD PATCH`），经独立数学推演与 Python 逐字节重算，8 项发现全部确认属实，并在采纳核心修复方向的基础上补齐 3 项独立深层修正后全部闭环：
+
+| 审查编号 | 级别 | 闭环处置与独立深化修正 | 落地文档 | 状态 |
+| :---: | :---: | :--- | :--- | :---: |
+| **`LLD-P0-01`** | **P0** | 修复 `SIREN` 隐层 $\omega_0=30$ 漏乘致死缺陷；深化采用“训练期保留原论文显式 $\omega_0=30$ 全部 4 隐层 $\sin(\omega_0(\mathbf{W}_l\mathbf{h}+\mathbf{b}_l))$，STE 与 `.facet` 导出期融合 $(\omega_0\mathbf{W}_l, \omega_0\mathbf{b}_l)$ 为 `FP16`”，兼顾 `lr=1e-4` 标准优化动力学与 Phase 3 Slang 零额外乘法 | `LLD v1.1` Sec. 2.2/2.3 | **✅ 已闭环** |
+| **`LLD-P0-02`** | **P0** | 消除 `clamp 或 sigmoid` 歧义：全 5+1 模型统一原始线性物理输出头 + 推理/着色端 `clamp`（彻底解决 `Local 2D-RBF` 冲突与纯介质/裸金属边界饱和），并补齐 `PhysHybrid` 下 `log(r_safe + 0.05)` 的 `STE-clamp` 防死梯度契约 | `LLD v1.1` Sec. 2.1/3.2 | **✅ 已闭环** |
+| **`LLD-P0-03`** | **P0** | 锁定 `Grid-KAN` 双层输入 `z = tanh(x)` 域归一化、5 段均匀三次 B 样条闭式多项式 $B_0(t)..B_3(t)$ + SiLU 残差，并锁定网格双线性采样 `align_corners=False, padding_mode="border"` | `LLD v1.1` Sec. 2.1/2.3 | **✅ 已闭环** |
+| **`LLD-P0-04`** | **P0** | 统一全栈 `UINT8` 反量化口径 `unorm_scale = x_max - x_min` / `unorm_bias = x_min`（`x = u * unorm_scale + unorm_bias`，消除与 `VkImage R8G8B8A8_UNORM` 的 $255\times$ 歧义）；冻结 32B `ModelMetaBase` C-struct 逐字节布局与 `FacetHeader.flags bit3` | `LLD v1.1` Sec. 3.1/4.1/4.2、`SRS` `IR-01` | **✅ 已闭环** |
+| **`LLD-P1-01`** | **P1** | 锁定 `Local 2D-RBF` cell 坐标系 $\mathbf{p}=(uG, vG)\in[0,G]^2$（消除 12 bpp $G=280$ 下 $\gamma$ 溢出 `FP16` 风险）、越界邻域严格跳过、导出预约束 `FP16` | `LLD v1.1` Sec. 2.1/2.3 | **✅ 已闭环** |
+| **`LLD-P1-02`** | **P1** | 全 6 类模型统一锁定 `AdamW(weight_decay=0.0)`，消除对特征网格与 RBF 物理值的权重衰减偏置 | `LLD v1.1` Sec. 3.1 | **✅ 已闭环** |
+| **`LLD-P1-03`** | **P1** | 逐字节重算并修正全表：`Fourier-MLP` $W=172/353/503$、`Grid-KAN` $G=127/255/362$、`Multi-Scale Grid` 精确 4 级数组；并独立发现修复 `HashGrid` (`P1`) 原 `16->512` 无法达到 12 bpp 缺陷，升级为 `16->1024` 8 级 + `entries_l = min(G_l^2, T)` + `int64 & 0xFFFFFFFF` 哈希（三档均 `+0.00%`） | `LLD v1.1` Sec. 2.2/2.3 | **✅ 已闭环** |
+| **`DOC-P2-01`** | **P2** | `HLD v1.1` 显式补注 `phase1 + phase2 + Phase 3 → metrics_summary.csv` 归并链路；`Test_Plan v1.1` 补全 `TC-P2-02` 数值契约与 `TC-P2-04` Day-1 500 步冒烟门禁；清理 `SRS`/`README` 残余 `KTX2` 措辞并登记总索引 | `HLD v1.1`、`Test_Plan v1.1`、`SRS`、`README`、`docs/README` | **✅ 已闭环** |
+
+* **Phase 2 Entry Gate 最终裁定**：`Entry-01` 与 `Entry-02` 已 100% 满足，正式由 `HOLD FOR LLD PATCH` 升级为 **`GO FOR PHASE 2`（待命启动 Phase 2 编码与冒烟验证）**。
