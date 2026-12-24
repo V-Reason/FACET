@@ -10,16 +10,17 @@
 
 ## Documentation & Single Source of Truth
 
-- **Formal Software & Paper Requirements Specification**: [docs/SRS.md](docs/SRS.md)
+- **Documentation Hub & Lifecycle Index**: [docs/README.md](docs/README.md)
+- **Formal Software & Paper Requirements Specification**: [docs/01_requirements/SRS.md](docs/01_requirements/SRS.md)
 - **Paper Authoring & LaTeX Conventions**: [paper/README.md](paper/README.md)
 
 ## Repository Layout
 
 ```text
 FACET/
-├── docs/           # Formal specification (SRS.md) and architecture design docs
+├── docs/           # Lifecycle documentation hub (01_requirements/SRS.md, 02_design/, 03_verification/, 04_reviews/, 05_guides/, adr/)
 ├── assets/         # 16 stratified 1K CC0 PBR materials, analytic light trajectories, showcase HDRIs
-├── py_facet/       # uv Python 3.11 + PyTorch stack: Iso-bpp balancer, 5+1 models, STE QAT, GGX, metrics & plots
+├── py_facet/       # uv Python 3.13 + CUDA 12.8 PyTorch stack: Iso-bpp balancer, 5+1 models, STE QAT, GGX, metrics & plots
 ├── vk_facet/       # C++20 Vulkan 1.4 + Slang offscreen evaluator: .facet loader, Scalar FP16 / CoopVec / BCn & VkQueryPool
 ├── artifacts/      # Exported .facet weight packages, compressed KTX2/DDS textures, render caches & raw CSV logs
 └── paper/          # IEEE Transactions LaTeX source (IEEEtran.cls ready), figures/, references.bib

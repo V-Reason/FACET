@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "spec_version": "FACET-SRS-1.1",
+  "spec_version": "FACET-SRS-1.1.2",
   "uncompressed_bpp": 56.0,
   "canonical_normal_convention": "opengl_plus_y",
   "material_count": 16,
@@ -12,10 +12,10 @@
   ],
   "materials": [
     {
-      "material_id": "m01_metal_plate",
-      "polyhaven_id": "metal_plate",
+      "material_id": "m01_blue_metal_plate",
+      "polyhaven_id": "blue_metal_plate",
       "category": "low_rough_metal",
-      "description": "Brushed bare metal plate with fine directional scratches and specular response",
+      "description": "Anodized industrial metal plate with native low roughness and directional abrasion scratches",
       "license": "CC0-1.0",
       "resolution": [
         1024,
@@ -23,40 +23,32 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
-      "metal_source": "polyhaven_metal_map",
-      "roughness_calibration": {
-        "method": "affine_p01_p99",
-        "src_p01_p99": [
-          0.2933,
-          0.7963
-        ],
-        "target_range": [
-          0.1,
-          0.32
-        ]
-      },
+      "metallic_policy": "force_metal",
+      "metal_source": "physical_bare_metal_1.00",
+      "roughness_calibration": null,
       "source_urls": {
-        "page": "https://polyhaven.com/a/metal_plate",
-        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_diff_1k.png",
-        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_nor_gl_1k.png",
-        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_rough_1k.png",
-        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_metal_1k.png"
+        "page": "https://polyhaven.com/a/blue_metal_plate",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/blue_metal_plate/blue_metal_plate_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/blue_metal_plate/blue_metal_plate_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/blue_metal_plate/blue_metal_plate_rough_1k.png",
+        "metallic": null
       },
-      "canonical_npz": "assets/materials/m01_metal_plate/canonical.npz",
-      "canonical_sha256": "eb14ad899cf5b5dad286cad91b51dc183abe1220bad926a274edfdbb87a42e97",
+      "canonical_npz": "assets/materials/m01_blue_metal_plate/canonical.npz",
+      "canonical_sha256": "b9a8337c4e4e5c42c24ef0a2e665d09b503793fca4e4add0bfa2108f9c3e544f",
       "stats": {
         "albedo_lin_mean": [
-          0.0491,
-          0.0336,
-          0.0123
+          0.0231,
+          0.049,
+          0.0735
         ],
-        "roughness_mean": 0.2294,
+        "roughness_mean": 0.2845,
         "roughness_p10_p90": [
-          0.1845,
-          0.278
+          0.2252,
+          0.3393
         ],
-        "metallic_mean": 0.3857,
-        "metallic_max": 0.96,
+        "metallic_mean": 1.0,
+        "metallic_std": 0.0,
+        "metallic_max": 1.0,
         "normal_max_unit_err": 0.0
       }
     },
@@ -64,7 +56,7 @@
       "material_id": "m02_metal_plate_02",
       "polyhaven_id": "metal_plate_02",
       "category": "low_rough_metal",
-      "description": "Industrial machined metal plate with subtle specular variation",
+      "description": "Industrial machined metal plate with authentic Metal map and subtle specular variation",
       "license": "CC0-1.0",
       "resolution": [
         1024,
@@ -72,6 +64,7 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
+      "metallic_policy": "source_map",
       "metal_source": "polyhaven_metal_map",
       "roughness_calibration": {
         "method": "affine_p01_p99",
@@ -105,6 +98,7 @@
           0.2929
         ],
         "metallic_mean": 0.9127,
+        "metallic_std": 0.1081,
         "metallic_max": 0.9895,
         "normal_max_unit_err": 0.0
       }
@@ -121,6 +115,7 @@
       ],
       "source_normal_convention": "directx",
       "canonical_normal_convention": "opengl_plus_y",
+      "metallic_policy": "source_map",
       "metal_source": "polyhaven_metal_map",
       "roughness_calibration": {
         "method": "affine_p01_p99",
@@ -154,6 +149,7 @@
           0.2861
         ],
         "metallic_mean": 0.9889,
+        "metallic_std": 0.0473,
         "metallic_max": 1.0,
         "normal_max_unit_err": 0.0
       }
@@ -162,7 +158,7 @@
       "material_id": "m04_corrugated_iron_02",
       "polyhaven_id": "corrugated_iron_02",
       "category": "low_rough_metal",
-      "description": "Fine-ribbed metallic iron panels with specular anisotropic-like ridges",
+      "description": "Fine-ribbed galvanized iron panels with specular ridges (bare metal override for 0.20 upstream cap)",
       "license": "CC0-1.0",
       "resolution": [
         1024,
@@ -170,7 +166,8 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
-      "metal_source": "polyhaven_metal_map",
+      "metallic_policy": "force_metal",
+      "metal_source": "physical_bare_metal_1.00",
       "roughness_calibration": {
         "method": "affine_p01_p99",
         "src_p01_p99": [
@@ -187,10 +184,10 @@
         "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_02/corrugated_iron_02_diff_1k.png",
         "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_02/corrugated_iron_02_nor_gl_1k.png",
         "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_02/corrugated_iron_02_rough_1k.png",
-        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_02/corrugated_iron_02_metal_1k.png"
+        "metallic": null
       },
       "canonical_npz": "assets/materials/m04_corrugated_iron_02/canonical.npz",
-      "canonical_sha256": "7f373b2c529203dbb2458431a0721e83ef977769fb218846e28478e3e776e288",
+      "canonical_sha256": "52bd8c33f632a8f7c8147b2225d592934ee4a37f8c1ac7b4b8e4ae12f64330e9",
       "stats": {
         "albedo_lin_mean": [
           0.099,
@@ -202,8 +199,9 @@
           0.1292,
           0.2428
         ],
-        "metallic_mean": 0.1984,
-        "metallic_max": 0.2,
+        "metallic_mean": 1.0,
+        "metallic_std": 0.0,
+        "metallic_max": 1.0,
         "normal_max_unit_err": 0.0
       }
     },
@@ -219,7 +217,8 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
-      "metal_source": "constant_0.00",
+      "metallic_policy": "force_dielectric",
+      "metal_source": "physical_dielectric_0.00",
       "roughness_calibration": null,
       "source_urls": {
         "page": "https://polyhaven.com/a/brick_floor",
@@ -242,6 +241,7 @@
           1.0
         ],
         "metallic_mean": 0.0,
+        "metallic_std": 0.0,
         "metallic_max": 0.0,
         "normal_max_unit_err": 0.0
       }
@@ -258,7 +258,8 @@
       ],
       "source_normal_convention": "directx",
       "canonical_normal_convention": "opengl_plus_y",
-      "metal_source": "constant_0.00",
+      "metallic_policy": "force_dielectric",
+      "metal_source": "physical_dielectric_0.00",
       "roughness_calibration": null,
       "source_urls": {
         "page": "https://polyhaven.com/a/brick_pavement_02",
@@ -281,6 +282,7 @@
           0.9029
         ],
         "metallic_mean": 0.0,
+        "metallic_std": 0.0,
         "metallic_max": 0.0,
         "normal_max_unit_err": 0.0
       }
@@ -297,7 +299,8 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
-      "metal_source": "constant_0.00",
+      "metallic_policy": "force_dielectric",
+      "metal_source": "physical_dielectric_0.00",
       "roughness_calibration": null,
       "source_urls": {
         "page": "https://polyhaven.com/a/japanese_stone_wall",
@@ -320,6 +323,7 @@
           0.8431
         ],
         "metallic_mean": 0.0,
+        "metallic_std": 0.0,
         "metallic_max": 0.0,
         "normal_max_unit_err": 0.0
       }
@@ -336,7 +340,8 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
-      "metal_source": "constant_0.00",
+      "metallic_policy": "force_dielectric",
+      "metal_source": "physical_dielectric_0.00",
       "roughness_calibration": null,
       "source_urls": {
         "page": "https://polyhaven.com/a/coral_stone_wall",
@@ -359,6 +364,7 @@
           0.7569
         ],
         "metallic_mean": 0.0,
+        "metallic_std": 0.0,
         "metallic_max": 0.0,
         "normal_max_unit_err": 0.0
       }
@@ -375,7 +381,8 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
-      "metal_source": "constant_0.00",
+      "metallic_policy": "force_dielectric",
+      "metal_source": "physical_dielectric_0.00",
       "roughness_calibration": null,
       "source_urls": {
         "page": "https://polyhaven.com/a/denim_fabric",
@@ -398,6 +405,7 @@
           0.8667
         ],
         "metallic_mean": 0.0,
+        "metallic_std": 0.0,
         "metallic_max": 0.0,
         "normal_max_unit_err": 0.0
       }
@@ -414,17 +422,18 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
-      "metal_source": "polyhaven_metal_map",
+      "metallic_policy": "force_dielectric",
+      "metal_source": "physical_dielectric_0.00",
       "roughness_calibration": null,
       "source_urls": {
         "page": "https://polyhaven.com/a/denim_fabric_03",
         "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/denim_fabric_03/denim_fabric_03_diff_1k.png",
         "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/denim_fabric_03/denim_fabric_03_nor_gl_1k.png",
         "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/denim_fabric_03/denim_fabric_03_rough_1k.png",
-        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/denim_fabric_03/denim_fabric_03_metal_1k.png"
+        "metallic": null
       },
       "canonical_npz": "assets/materials/m10_denim_fabric_03/canonical.npz",
-      "canonical_sha256": "3e84bb0498d40e9d611b46f56dbf78e1a3b0faa521abd0adcbebffa8662e31e1",
+      "canonical_sha256": "899faeeade91a0d3b894ce3ff92c43e70f4e46718bd2416fb6babd4b3b466add",
       "stats": {
         "albedo_lin_mean": [
           0.0468,
@@ -436,8 +445,9 @@
           0.6377,
           0.7464
         ],
-        "metallic_mean": 0.2319,
-        "metallic_max": 0.6808,
+        "metallic_mean": 0.0,
+        "metallic_std": 0.0,
+        "metallic_max": 0.0,
         "normal_max_unit_err": 0.0
       }
     },
@@ -453,17 +463,18 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
-      "metal_source": "polyhaven_metal_map",
+      "metallic_policy": "force_dielectric",
+      "metal_source": "physical_dielectric_0.00",
       "roughness_calibration": null,
       "source_urls": {
         "page": "https://polyhaven.com/a/cotton_jersey",
         "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cotton_jersey/cotton_jersey_diff_1k.png",
         "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cotton_jersey/cotton_jersey_nor_gl_1k.png",
         "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cotton_jersey/cotton_jersey_rough_1k.png",
-        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cotton_jersey/cotton_jersey_metal_1k.png"
+        "metallic": null
       },
       "canonical_npz": "assets/materials/m11_cotton_jersey/canonical.npz",
-      "canonical_sha256": "fe092d4c74aac276028c41bbc50c4deeffdd4fd6a4c49c183282b500866bb22e",
+      "canonical_sha256": "076a1740a737f449f59823615263748261f9d430597d9c201bee10a60c6c7452",
       "stats": {
         "albedo_lin_mean": [
           0.5418,
@@ -475,8 +486,9 @@
           0.7403,
           0.8642
         ],
-        "metallic_mean": 0.0001,
-        "metallic_max": 0.0112,
+        "metallic_mean": 0.0,
+        "metallic_std": 0.0,
+        "metallic_max": 0.0,
         "normal_max_unit_err": 0.0
       }
     },
@@ -492,17 +504,18 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
-      "metal_source": "polyhaven_metal_map",
+      "metallic_policy": "force_dielectric",
+      "metal_source": "physical_dielectric_0.00",
       "roughness_calibration": null,
       "source_urls": {
         "page": "https://polyhaven.com/a/caban",
         "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/caban/caban_diff_1k.png",
         "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/caban/caban_nor_gl_1k.png",
         "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/caban/caban_rough_1k.png",
-        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/caban/caban_metal_1k.png"
+        "metallic": null
       },
       "canonical_npz": "assets/materials/m12_caban/canonical.npz",
-      "canonical_sha256": "f819711365f210af2153769e7fcde72d4daf09a50444c1992454a073a0fe03e4",
+      "canonical_sha256": "1d7a0418f649484482faa0153cd2cee126389862954427fad8ec9d4b353347ca",
       "stats": {
         "albedo_lin_mean": [
           0.6178,
@@ -514,8 +527,9 @@
           0.6849,
           0.9313
         ],
-        "metallic_mean": 0.033,
-        "metallic_max": 0.3503,
+        "metallic_mean": 0.0,
+        "metallic_std": 0.0,
+        "metallic_max": 0.0,
         "normal_max_unit_err": 0.0
       }
     },
@@ -531,6 +545,7 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
+      "metallic_policy": "source_map",
       "metal_source": "polyhaven_metal_map",
       "roughness_calibration": null,
       "source_urls": {
@@ -554,6 +569,7 @@
           0.8196
         ],
         "metallic_mean": 0.0837,
+        "metallic_std": 0.1089,
         "metallic_max": 0.7765,
         "normal_max_unit_err": 0.0
       }
@@ -570,6 +586,7 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
+      "metallic_policy": "source_map",
       "metal_source": "polyhaven_metal_map",
       "roughness_calibration": null,
       "source_urls": {
@@ -593,15 +610,16 @@
           0.8042
         ],
         "metallic_mean": 0.2124,
+        "metallic_std": 0.2232,
         "metallic_max": 0.8679,
         "normal_max_unit_err": 0.0
       }
     },
     {
-      "material_id": "m15_painted_metal_shutter",
-      "polyhaven_id": "painted_metal_shutter",
+      "material_id": "m15_metal_plate",
+      "polyhaven_id": "metal_plate",
       "category": "sharp_edge_mixed",
-      "description": "Painted slatted shutter with crisp geometric edges and chipped coating",
+      "description": "Painted and bare industrial iron plate with strong native metal-dielectric & roughness contrast",
       "license": "CC0-1.0",
       "resolution": [
         1024,
@@ -609,30 +627,32 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
-      "metal_source": "constant_0.00",
+      "metallic_policy": "source_map",
+      "metal_source": "polyhaven_metal_map",
       "roughness_calibration": null,
       "source_urls": {
-        "page": "https://polyhaven.com/a/painted_metal_shutter",
-        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/painted_metal_shutter/painted_metal_shutter_diff_1k.png",
-        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/painted_metal_shutter/painted_metal_shutter_nor_gl_1k.png",
-        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/painted_metal_shutter/painted_metal_shutter_rough_1k.png",
-        "metallic": null
+        "page": "https://polyhaven.com/a/metal_plate",
+        "diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_diff_1k.png",
+        "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_nor_gl_1k.png",
+        "roughness": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_rough_1k.png",
+        "metallic": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_metal_1k.png"
       },
-      "canonical_npz": "assets/materials/m15_painted_metal_shutter/canonical.npz",
-      "canonical_sha256": "7da1a37171b39ad14cc72e6786051cf60859d07c9dd098ac93edc74e794809f6",
+      "canonical_npz": "assets/materials/m15_metal_plate/canonical.npz",
+      "canonical_sha256": "9a511f989879d344ffc01640845cfc1c84e408909b80754525e4883e76405fa2",
       "stats": {
         "albedo_lin_mean": [
-          0.2182,
-          0.232,
-          0.2417
+          0.0491,
+          0.0336,
+          0.0123
         ],
-        "roughness_mean": 0.6327,
+        "roughness_mean": 0.5892,
         "roughness_p10_p90": [
-          0.5913,
-          0.6863
+          0.4866,
+          0.7002
         ],
-        "metallic_mean": 0.0,
-        "metallic_max": 0.0,
+        "metallic_mean": 0.3857,
+        "metallic_std": 0.232,
+        "metallic_max": 0.96,
         "normal_max_unit_err": 0.0
       }
     },
@@ -648,7 +668,8 @@
       ],
       "source_normal_convention": "opengl",
       "canonical_normal_convention": "opengl_plus_y",
-      "metal_source": "constant_0.00",
+      "metallic_policy": "force_dielectric",
+      "metal_source": "physical_dielectric_0.00",
       "roughness_calibration": null,
       "source_urls": {
         "page": "https://polyhaven.com/a/floor_tiles_02",
@@ -671,6 +692,7 @@
           0.4667
         ],
         "metallic_mean": 0.0,
+        "metallic_std": 0.0,
         "metallic_max": 0.0,
         "normal_max_unit_err": 0.0
       }

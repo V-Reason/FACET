@@ -1,9 +1,9 @@
 # FACET 双轨一体化需求规格说明书（SRS）
 
-> **文档编号**：`FACET-SRS-1.1.1`  
-> **状态**：正式基线（Frozen Baseline v1.1.1）  
+> **文档编号**：`FACET-SRS-1.1.2`  
+> **状态**：正式基线（Frozen Baseline v1.1.2）  
 > **生效日期**：2026-12-24  
-> **唯一真源路径**：`docs/SRS.md`（位于 `FACET` 开源仓库根目录）  
+> **唯一真源路径**：`docs/01_requirements/SRS.md`（位于 `FACET` 开源仓库文档体系 `docs/README.md` 下）  
 > **适用规范**：轻量级 IEEE 830 / ISO/IEC/IEEE 29148（唯一需求编号、MoSCoW 优先级、可量化验收判据与全链路需求追踪矩阵 RTM）
 
 ### 版本修订记录（Revision History）
@@ -11,8 +11,9 @@
 | 版本 | 日期 | 修订摘要 |
 | :---: | :---: | :--- |
 | `v1.0` | 2026-12-24 | 初版双轨一体化需求基线落地（52 条需求与全链路 RTM）。 |
-| `v1.1` | 2026-12-24 | 依据技术审查报告 `docs/reviews/SRS_v1.0_Review_Report.md` 完成全部阻断级与高危工程缺陷收敛：① 锁定 `FP16` 解码 / `FP32` GGX + Reinhard 色调映射精度隔离并重写分层 `NFR-02`；② 补全 `Local 2D-RBF` 与 `Grid-KAN` 无歧义闭式数学定义；③ 锁定 OpenGL `+Y` 法线规范与主矩阵默认 MSE 损失（修正 P0 训练计数为 260 次）；④ 固化 64-Byte `FacetHeader` 精确内存布局、Vulkan Fragment 管线、`VkImage` TMU vs. `SSBO` 路径与 `CoopVec` 7→8/16 运行时对齐；⑤ 补全 `Compressonator`/`astcenc` 编码参数、训练步数与指标子参数；⑥ 修正 `NFR-03` CV 公式、解除 `P0→P1` 优先级倒挂、补全 `\FLIP` 宏声明并清理开源仓私有路径污染。 |
+| `v1.1` | 2026-12-24 | 依据技术审查报告 `docs/04_reviews/SRS_v1.0_Review_Report.md` 完成全部阻断级与高危工程缺陷收敛：① 锁定 `FP16` 解码 / `FP32` GGX + Reinhard 色调映射精度隔离并重写分层 `NFR-02`；② 补全 `Local 2D-RBF` 与 `Grid-KAN` 无歧义闭式数学定义；③ 锁定 OpenGL `+Y` 法线规范与主矩阵默认 MSE 损失（修正 P0 训练计数为 260 次）；④ 固化 64-Byte `FacetHeader` 精确内存布局、Vulkan Fragment 管线、`VkImage` TMU vs. `SSBO` 路径与 `CoopVec` 7→8/16 运行时对齐；⑤ 补全 `Compressonator`/`astcenc` 编码参数、训练步数与指标子参数；⑥ 修正 `NFR-03` CV 公式、解除 `P0→P1` 优先级倒挂、补全 `\FLIP` 宏声明并清理开源仓私有路径污染。 |
 | `v1.1.1` | 2026-12-24 | ① 依据工程实际信息密度，取消论文页数上限约束（保留课程硬性下限 $\ge 8$ 页双栏含 References，不设上限，各节具体篇幅在 Phase 4 成文时按内容自然展开）；② 同步 Python 3.13 + CUDA 12.8 实测工具链基线。 |
+| `v1.1.2` | 2026-12-24 | 依据 Phase 1 门禁审查报告 `docs/04_reviews/Phase1_Gate_Review_Report.md`（`PH1-01`~`PH1-05`）完成数据物理纯度与跨栈契约同步：① `DR-01` 明确纯介质组实施 `force_dielectric` 金属度清洗，并将第 4 组 `sharp_edge_mixed` 精确定义为“3 套金属–介质锈蚀/涂漆边界 + 1 套釉面瓷砖–哑光勾缝阶跃”；② `DR-02` 透明备案低粗糙度金属组 `affine_p01_p99` 微划痕保留压测校准协议（`m01_blue_metal_plate` 保持 100% 原生）；③ `DR-05`/`FR-12` 锁定 `Compressonator` 混合 DDS 头（148B DX10 `BC7_UNORM` 强制绑定 `VK_FORMAT_BC7_SRGB_BLOCK` + 128B Legacy DX9 `ATI1`/`ATI2`）及 `VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE` 采样契约。 |
 
 ---
 
@@ -28,7 +29,7 @@
 2. **$\ge 8$ 页 IEEE Transactions 双栏英文学术论文**的结构、论证逻辑、图表规格、排版标准与学术合规契约。
 
 ### 1.2 双域目录与唯一真源约定
-* **工程与论文唯一真源（Pure ASCII Open-Source Repo）**：本仓库根路径（本地默认 `T:\Open-Source\FACET\`）——统一承载 `docs/SRS.md`、`assets/`、`py_facet/`、`vk_facet/`、`artifacts/` 与 `paper/`，采用 Git 管理，面向开源作品集公开发布。
+* **工程与论文唯一真源（Pure ASCII Open-Source Repo）**：本仓库根路径（本地默认 `T:\Open-Source\FACET\`）——统一承载 `docs/`（含 `docs/01_requirements/SRS.md`）、`assets/`、`py_facet/`、`vk_facet/`、`artifacts/` 与 `paper/`，采用 Git 管理，面向开源作品集公开发布。
 * **外部课程归档与提交区（`<COURSE_ARCHIVE_DIR>` / `<COURSE_SUBMISSION_DIR>`）**：独立置于本仓库之外，存放课程原始要求、前期选题归档与最终提交 PDF 成品副本，不进入本仓库版本历史。
 
 ### 1.3 专业术语与缩略语表
@@ -96,11 +97,11 @@ flowchart LR
 
 | 需求 ID | 优先级 | 需求名称 | 规格描述 | 量化验收判据（Acceptance Criteria） |
 | :---: | :---: | :--- | :--- | :--- |
-| **`DR-01`** | `P0` | 16 套 4×4 分层 CC0 PBR 数据集 | 从开源 CC0 库（Poly Haven / ambientCG）精选 16 套高质量 PBR 材质，严格按微表面与频谱特征分为 4 组 × 4 套：① 低粗糙度镜面/拉丝金属（$r \in [0.08, 0.35]$）；② 高频微凹凸硬表面（砖石/雕刻/格栅）；③ 高频周期编织织物；④ 金属–介质强边缘混合表面（锈蚀涂漆/接缝）。 | `assets/manifest.json` 完整记录全部 16 套材质的 ID、分组、CC0 来源 URL、`source_normal_convention` 与 SHA256 校验和；每组恰好 4 套，无缺通道材质。 |
-| **`DR-02`** | `P0` | 7 通道规范化、色彩空间与 OpenGL `+Y` 法线严控 | 全部材质统一清洗至 $1024 \times 1024$ 无缝分辨率，输出 7 标量通道：Linear Albedo $\mathbf{a}_{\text{lin}} \in [0,1]^3$（由 sRGB 按 IEC 61966-2-1 精确反伽马转换）；**强制锁定 OpenGL 切线空间法线标准（`+X` 右、`+Y` 上、`+Z` 朝外）**，清洗管线依据 `manifest.json` 对 DirectX (`-Y`) 来源资产自动执行 $n_y \leftarrow -n_y$ 翻转，存储 $\mathbf{n}_{xy} \in [-1,1]^2$（着色时在 `FP32` 下重构 $n_z = \sqrt{\max(0, 1 - n_x^2 - n_y^2)}$ 并单位化）；Roughness $r \in [0,1]$（着色时锁死 $\alpha = \max(r^2, 0.04^2)$）；Metallic $m \in [0,1]$。未压缩基准明确为 **56.00 bpp（7.00 MiB）**。 | 自动化校验脚本确认 16 套材质维度均为 $1024^2$、无 NaN/Inf、重构法线模长 $\|\hat{\mathbf{n}}\|_2 \in [1-10^{-5}, 1+10^{-5}]$；且全部 16 套材质通过顶部单向光法线球可视化抽检，确认 0 套存在凹凸翻转。 |
+| **`DR-01`** | `P0` | 16 套 4×4 分层 CC0 PBR 数据集 | 从开源 CC0 库（Poly Haven）精选 16 套高质量 PBR 材质，严格按微表面与频谱特征分为 4 组 × 4 套：① 低粗糙度镜面/拉丝金属（$r \in [0.08, 0.35]$，高金属度 $\bar{m} \ge 0.90$）；② 高频微凹凸硬表面（纯介质砖石/雕刻，`metallic_policy="force_dielectric"` 锁死 $m=0$）；③ 高频周期编织织物（纯介质织物，`force_dielectric` 清除上游非物理金属度脏图）；④ 强边缘混合表面（3 套含真实空间 `Metal` 贴图的金属–介质锈蚀/涂漆边界 + 1 套高反差釉面瓷砖–哑光勾缝阶跃）。 | `assets/manifest.json` 完整记录全部 16 套材质的 ID、分组、CC0 来源 URL、`source_normal_convention`、`metallic_policy`、`roughness_calibration` 与 SHA256 校验和；每组恰好 4 套，无缺通道与非物理金属度污染材质。 |
+| **`DR-02`** | `P0` | 7 通道规范化、色彩空间与 OpenGL `+Y` 法线严控 | 全部材质统一清洗至 $1024 \times 1024$ 无缝分辨率，输出 7 标量通道：Linear Albedo $\mathbf{a}_{\text{lin}} \in [0,1]^3$（由 sRGB 按 IEC 61966-2-1 精确反伽马转换）；**强制锁定 OpenGL 切线空间法线标准（`+X` 右、`+Y` 上、`+Z` 朝外）**，清洗管线依据 `manifest.json` 对 DirectX (`-Y`) 来源资产自动执行 $n_y \leftarrow -n_y$ 翻转，存储 $\mathbf{n}_{xy} \in [-1,1]^2$（着色时在 `FP32` 下重构 $n_z = \sqrt{\max(0, 1 - n_x^2 - n_y^2)}$ 并单位化）；Roughness $r \in [0,1]$（着色时锁死 $\alpha = \max(r^2, 0.04^2)$；针对第 1 组中 3 套原始扫描偏哑光的工业金属 `m02`–`m04`，透明执行保留真实微划痕分布的 `affine_p01_p99` 仿射粗糙度压测校准至 $[0.08, 0.35]$ 并全量记录于 `manifest.json`，`m01_blue_metal_plate` 保持 100% 原生低粗糙度）；Metallic $m \in [0,1]$。未压缩基准明确为 **56.00 bpp（7.00 MiB）**。 | 自动化校验脚本确认 16 套材质维度均为 $1024^2$、无 NaN/Inf、重构法线模长 $\|\hat{\mathbf{n}}\|_2 \in [1-10^{-5}, 1+10^{-5}]$；通过物理通道不变式集成门禁与顶部单向光法线球可视化抽检（0 套凹凸翻转）。 |
 | **`DR-03`** | `P0` | 定量轨正交平面与闭式解析光源配置 | 为彻底消除透视光栅化插值与蒙特卡洛采样噪声，定量评测严格锁定**全屏 $1:1$ 正交纹素平面**（每像素精确对应单个 $1024^2$ 纹素），在全图施加空间恒定的解析平行光方向 $\mathbf{l}_i$、平行视角方向 $\mathbf{v}_i$ 与固定光源辐照度 $L_i$（统一固化于 `assets/lights_quant.json`，默认白光辐照度标量 $E_i \in [2.5, 4.0]$ 随视角固定）。每套材质配置 8 组视角–光源组合，覆盖正面低角（$\theta_v = 15^\circ$）、中角（$45^\circ$）及**掠射角压测区（$\theta_v \in [70^\circ, 80^\circ]$）**；线性辐射度经闭式 **Reinhard 色调映射 $c/(1+c)$** 后转 sRGB `[0,1]`。 | PyTorch 与 Vulkan 加载同一 `lights_quant.json`，在未压缩真值材质上渲染的 8 帧 sRGB 输出逐像素最大绝对误差 $< 1\times 10^{-4}$。 |
 | **`DR-04`** | `P0` | 定性轨展示资产隔离 | 选用 2 张高对比度室外/室内 CC0 HDRI 环境光与标准 3D UV 曲面材质球/斜置平面，仅用于论文视觉对比插图（Fig. 1、Fig. 3），与定量评测指标严格物理隔离。 | 评估脚本禁止将 `showcase/` 目录渲染图纳入 Table II 或 `metrics_summary.csv` 定量统计均值。 |
-| **`DR-05`** | `P0` | 桌面硬件块压缩 `BCn-Mip` 资产与无损下采样规范 | 严格遵循真实引擎 2 的幂次 Mip 链生成 3 档桌面锚点：$256^2$（**1.50 bpp**）、$512^2$（**6.00 bpp**）、原生 $1024^2$（**24.00 bpp** 硬件上限）；**12.00 bpp 处不强造非 2 次幂分辨率，表内明确标记 `—` 且 RD 曲线虚线连接**。下采样强制规范：Albedo 先反伽马至线性空间经 **Lanczos-3** 滤波下采样后再转 sRGB；Normal XY 经 Lanczos-3 下采样后**强制单位化**再量化；Roughness/Metallic 线性空间 Lanczos-3 下采样。调用 `Compressonator` 统一开启 **`-Quality 1.0`** 编码为 `BC7_SRGB`（Albedo）+ `BC5_UNORM`（Normal XY）+ `BC4_UNORM`×2（Roughness、Metallic），封装为标准 `KTX2`/`DDS`。 | 16 套 × 3 档共 48 组硬件纹理全部可被 `vk_facet` 零报错加载并走原生 TMU 硬件解码，实际有效存储码率精确等于 1.50 / 6.00 / 24.00 bpp。 |
+| **`DR-05`** | `P0` | 桌面硬件块压缩 `BCn-Mip` 资产与无损下采样规范 | 严格遵循真实引擎 2 的幂次 Mip 链生成 3 档桌面锚点：$256^2$（**1.50 bpp**）、$512^2$（**6.00 bpp**）、原生 $1024^2$（**24.00 bpp** 硬件上限）；**12.00 bpp 处不强造非 2 次幂分辨率，表内明确标记 `—` 且 RD 曲线虚线连接**。下采样强制规范：Albedo 先反伽马至线性空间经 **Lanczos-3** 滤波下采样后再转 sRGB；Normal XY 经 Lanczos-3 下采样后**强制单位化**再量化；Roughness/Metallic 线性空间 Lanczos-3 下采样。调用 `Compressonator` 统一开启 **`-EncodeWith HPC -Quality 1.0`** 编码为 `BC7`（Albedo，148B DX10 头内标记 `DXGI_FORMAT_BC7_UNORM=98`，`vk_facet` 侧必须强制绑定 `VK_FORMAT_BC7_SRGB_BLOCK`）+ `BC5`（Normal XY，128B Legacy DX9 `ATI2` 头 → `VK_FORMAT_BC5_UNORM_BLOCK`）+ `BC4`×2（Roughness/Metallic，128B Legacy DX9 `ATI1` 头 → `VK_FORMAT_BC4_UNORM_BLOCK`）。 | 16 套 × 3 档共 48 组（192 个 `.dds`）硬件纹理全部通过混合 DDS 头部与载荷字节校验，可被 `vk_facet` 零报错加载并走原生 TMU 硬件解码，实际有效存储码率精确等于 1.50 / 6.00 / 24.00 bpp。 |
 | **`DR-06`** | `P0` | 移动变码率参考 `ASTC-Var` 资产与防稻草人编码参数 | 调用 ARM `astcenc` 统一使用 **`-thorough`** 质量档位进行 3 组贴图打包离线编解码并导出高精 PNG/EXR：① Albedo RGB 使用 **`-cs`**（sRGB 感知误差优化）；② Normal XY 使用 **`-cl -normal`**（2 通道法线角误差专用优化）；③ Roughness/Metallic 打包至 `RG` 通道并使用 **`-cl -cw 1 1 0 0`**（零权重屏蔽空白 B/A 通道，杜绝比特浪费）。覆盖 $12\times 12$（2.67 bpp）、$8\times 8$（**精确 6.00 bpp**）、$6\times 6$（10.67 bpp）、$4\times 4$（**精确 24.00 bpp**）。 | 全部 16 套 × 4 档解压缩贴图成功落盘，仅用于生成离线 RD 质量曲线与 Table II 质量列，效率列严格标记为 `—`。 |
 
 ---
@@ -127,7 +128,7 @@ flowchart LR
 | :---: | :---: | :--- | :--- | :--- |
 | **`FR-10`** | `P0` | 极简 Vulkan 1.4 Fullscreen Fragment 离屏框架 | 基于 C++20、`vk-bootstrap`、`VMA`、`volk` 与 CMake/Ninja 构建无窗口离屏评测程序 `vk_facet.exe`。**统一锁定 Graphics Pipeline + Fullscreen Triangle Fragment Shader 架构**（真实契合游戏 G-Buffer/Forward 材质着色器执行微架构），支持 $1024\times 1024$（分层一致性与指标帧导出）与 $1920\times 1080$（实时性能压测）双分辨率。 | Debug 模式下开启 Vulkan Validation Layers 跑完完整初始化、渲染与销毁流程，实现 **0 Validation Errors / 0 Memory Leaks**。 |
 | **`FR-11`** | `P0` | `.facet` 通用二进制加载与显存路径映射 | 在 C++ 侧零第三方重型依赖严格按 `IR-01` 64-Byte Header 解析并校验 `CRC32`。按模型类型精准映射设备显存资源：**`Multi-Scale Grid` 的 `UINT8` 特征金字塔上传至 `VkImage`（`VK_FORMAT_R8G8B8A8_UNORM`）走硬件 TMU 双线性采样**；`Fourier-MLP`、`SIREN`、`Local 2D-RBF`、`Grid-KAN`（及可选 P1 `HashGrid`）的特征/参数上传至 Device-Local `SSBO`。 | 全部 **5 类 P0 核心模型**（及可选 P1 `HashGrid`）的 `.facet` 均可正确加载；遇到非法 Magic、版本错配、`CRC32` 校验失败或越界偏移时立即返回非零退出码并输出诊断信息。 |
-| **`FR-12`** | `P0` | 桌面硬件块压缩 `BCn-Mip` TMU 着色器 | 加载 `DR-05` 生成的 `KTX2`/`DDS` 硬件纹理，在同款 Fullscreen Fragment Shader 中使用显式双线性采样 `SampleLevel(..., 0)`（排除正交全屏下隐式屏幕偏导数差异）经 `FP32` GGX 闭式着色。 | `BCn-Mip` 1.50 / 6.00 / 24.00 bpp 三档均零报错渲染并产出稳定的 TMU 硬件基准耗时。 |
+| **`FR-12`** | `P0` | 桌面硬件块压缩 `BCn-Mip` TMU 着色器 | 加载 `DR-05` 生成的混合头 `.dds` 硬件纹理（按 `pixelFormat.fourCC == "DX10"` 区分 148B DX10 与 128B `ATI1`/`ATI2` 偏移，并对 `albedo_bc7.dds` 强制绑定 `VK_FORMAT_BC7_SRGB_BLOCK`），在同款 Fullscreen Fragment Shader 中使用 `VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE` 采样器执行显式双线性采样 `SampleLevel(..., 0)`（与 PyTorch `align_corners=False` 边界 100% 等价）经 `FP32` GGX 闭式着色。 | `BCn-Mip` 1.50 / 6.00 / 24.00 bpp 三档均零报错渲染，通过 `NFR-02` Layer 2 一致性校验并产出稳定的 TMU 硬件基准耗时。 |
 | **`FR-13`** | `P0` | 全模型标量 `FP16` 内联解码 + `FP32` GGX 着色器 | 使用 **Slang** 编写并编译为 SPIR-V，实现全部 **5 类 P0 核心模型**（若交付 P1 `FR-05` 则扩展实现 `HashGrid` `SSBO` 4-tap 插值）的逐像素标量 `float16_t` 内联神经解码；解码输出的 7 通道物理属性**立即提升至 `FP32`** 执行法线单位化、闭式 GGX、Reinhard 色调映射与 sRGB 编码。 | 全部 P0 模型（及可选 P1 模型）均支持 `--dump-raw`（导出 7 通道解码缓冲）与 `--dump-relit`（导出 sRGB 重打光帧），100% 通过 `NFR-02` 两级一致性红线。 |
 | **`FR-14`** | `P0` | `VK_NV_cooperative_vector` 硬件张量加速路径 | 面向 `Multi-Scale Grid + Tiny MLP`（若交付 P1 `FR-05` 亦扩展支持 `HashGrid`），启动时经 `vkGetPhysicalDeviceCooperativeVectorPropertiesNV` 校验支持维数，调用 `vkCmdConvertCooperativeVectorMatrixNV` 将行主序 `FP16` MLP 权重转为驱动最优布局；**针对 7 通道输出层执行运行时 0-Padding 对齐至硬件要求的 8 或 16 通道**（该运行时补零仅存于 GPU 转换后缓冲，不计入 `.facet` 磁盘 Iso-bpp，并单独记录显存增量），支持隐层宽度 16/32/64 消融。 | 在 RTX 4060 上成功启用硬件协作向量，输出帧相对同模型 Scalar `FP16` 路径满足 `NFR-02` Layer 2 红线，并准确记录硬件加速比与转换后显存开销。 |
 | **`FR-15`** | `P0` | 防漂移 `vkCmdWriteTimestamp2` 硬件计时器 | 使用 Vulkan 1.3/1.4 `vkCmdWriteTimestamp2`（起始 `VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT`、结束 `VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT`，每帧前后插入显式 `vkCmdPipelineBarrier2` 杜绝命令重叠与 CPU 气泡）测量纯 GPU Pass 耗时：每配置执行 **200 帧预热 + 500 帧连续采样**，剔除前后 5% 毛刺，配置间插入 1–2 s 冷却间隔并按随机交错顺序跑 3 轮，同步采集 `nvidia-smi` 稳态核心频率与结温写入日志。 | 3 轮重复测量的 P50 耗时变异系数（$\text{CV} = \sigma/\mu$）满足 `< 2.0%`，结果按 `IR-02` Schema 自动落盘。 |

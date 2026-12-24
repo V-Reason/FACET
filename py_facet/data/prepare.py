@@ -204,30 +204,28 @@ def prepare_material(spec: MaterialSpec, repo_root: Path, target_res: int = 1024
         rough_calib = {"method": "affine_p01_p99", "src_p01_p99": [round(p01, 4), round(p99, 4)], "target_range": [r_lo, r_hi]}
     roughness = rough_rs[..., None].astype(np.float32)
 
-    # 4. Metallic (Linear FP32 [0, 1]): prefer explicit Metal map, else ARM B channel if non-trivial, else default
-    metal_info = pick_polyhaven_map_url(files_json, "Metal", "1k")
+    # 4. Metallic (Linear FP32 [0, 1]) governed strictly by spec.metallic_policy (FACET-SRS-1.1.2 DR-01, ADR-002)
     metal_url: str | None = None
-    if metal_info is not None:
+    if spec.metallic_policy == "force_dielectric":
+        metallic = np.zeros((target_res, target_res, 1), dtype=np.float32)
+        metal_source = "physical_dielectric_0.00"
+    elif spec.metallic_policy == "force_metal":
+        metallic = np.ones((target_res, target_res, 1), dtype=np.float32)
+        metal_source = "physical_bare_metal_1.00"
+    elif spec.metallic_policy == "source_map":
+        metal_info = pick_polyhaven_map_url(files_json, "Metal", "1k")
+        if metal_info is None:
+            raise RuntimeError(
+                f"Material {spec.material_id} requires metallic_policy='source_map', "
+                f"but Poly Haven asset {spec.polyhaven_id!r} has no Metal map."
+            )
         metal_url, metal_ext = metal_info
         metal_path = download_file(metal_url, raw_dir / f"metal.{metal_ext}")
         metal_2d = load_image_01(metal_path, "L")
         metallic = np.clip(resize_float_lanczos3(metal_2d, (target_res, target_res)), 0.0, 1.0)[..., None]
         metal_source = "polyhaven_metal_map"
     else:
-        arm_info = pick_polyhaven_map_url(files_json, "arm", "1k")
-        metallic = None
-        metal_source = f"constant_{spec.default_metallic:.2f}"
-        if arm_info is not None and spec.category in ("low_rough_metal", "sharp_edge_mixed"):
-            arm_url, arm_ext = arm_info
-            arm_path = download_file(arm_url, raw_dir / f"arm.{arm_ext}")
-            arm_rgb = load_image_01(arm_path, "RGB")
-            b_chan = arm_rgb[..., 2]
-            if float(b_chan.max()) > 0.05:
-                metallic = np.clip(resize_float_lanczos3(b_chan, (target_res, target_res)), 0.0, 1.0)[..., None]
-                metal_source = "polyhaven_arm_blue"
-                metal_url = arm_url
-        if metallic is None:
-            metallic = np.full((target_res, target_res, 1), spec.default_metallic, dtype=np.float32)
+        raise ValueError(f"Unsupported metallic_policy for {spec.material_id}: {spec.metallic_policy!r}")
 
     # Strict DR-02 numerical validation
     for name, arr in (
@@ -279,6 +277,7 @@ def prepare_material(spec: MaterialSpec, repo_root: Path, target_res: int = 1024
         "resolution": [target_res, target_res],
         "source_normal_convention": spec.source_normal_convention,
         "canonical_normal_convention": "opengl_plus_y",
+        "metallic_policy": spec.metallic_policy,
         "metal_source": metal_source,
         "roughness_calibration": rough_calib,
         "source_urls": {
@@ -298,6 +297,7 @@ def prepare_material(spec: MaterialSpec, repo_root: Path, target_res: int = 1024
                 round(float(np.percentile(roughness, 90)), 4),
             ],
             "metallic_mean": round(float(metallic.mean()), 4),
+            "metallic_std": round(float(metallic.std()), 4),
             "metallic_max": round(float(metallic.max()), 4),
             "normal_max_unit_err": max_norm_err,
         },
@@ -358,7 +358,7 @@ def run_prepare_all(repo_root: Path) -> Path:
 
     manifest = {
         "schema_version": 1,
-        "spec_version": "FACET-SRS-1.1",
+        "spec_version": "FACET-SRS-1.1.2",
         "uncompressed_bpp": 56.0,
         "canonical_normal_convention": "opengl_plus_y",
         "material_count": len(records),

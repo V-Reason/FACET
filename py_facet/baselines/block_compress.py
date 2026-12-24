@@ -1,13 +1,21 @@
 """Desktop BCn-Mip (DR-05) and mobile offline ASTC-Var (DR-06) block-compression baselines.
 
-Strictly implements FACET-SRS-1.1:
+Strictly implements FACET-SRS-1.1.2:
 - DR-05 (BCn-Mip): Power-of-two engine mip levels 256^2 (1.50 bpp), 512^2 (6.00 bpp),
   1024^2 (24.00 bpp). Linear-space Lanczos-3 downsampling with mandatory normal
-  re-normalization; Compressonator CLI (-Quality 1.0) encoding to DX10 DDS
+  re-normalization; Compressonator CLI (-EncodeWith HPC -Quality 1.0) encoding to DDS
   (BC7 + BC5 + BC4 x 2).
+  IMPORTANT Phase 3 vk_facet DDS Interop Contract (PH1-02 / ADR-002):
+    * albedo_bc7.dds uses a 148-byte DX10 header with DXGI_FORMAT_BC7_UNORM (98) even
+      though pixel data is IEC sRGB; vk_facet MUST override to VK_FORMAT_BC7_SRGB_BLOCK.
+    * normal_bc5.dds (FourCC 'ATI2') and rough/metal_bc4.dds (FourCC 'ATI1') use 128-byte
+      Legacy DX9 headers (no 20-byte DX10 extension); vk_facet MUST dispatch header size
+      by pixelFormat.fourCC == 'DX10' (148B) vs legacy (128B).
+    * Bilinear upsampling uses align_corners=False (border clamp), matching Vulkan
+      VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE + SampleLevel(..., 0).
 - DR-06 (ASTC-Var): ARM astcenc (-thorough) across 12x12 (2.67 bpp), 8x8 (6.00 bpp),
   6x6 (10.67 bpp), 4x4 (24.00 bpp) using anti-strawman flags (-cs for Albedo,
-  -cl -normal for Normal XY, -cl -cw 1 1 0 0 for Rough/Metal RG).
+  -cl -normal + -dsw raz1 for Normal XY, -cl -cw 1 1 0 0 for Rough/Metal RG).
 """
 
 from __future__ import annotations
@@ -159,7 +167,9 @@ def run_bcn_for_material(
         Image.fromarray(np.rint(np.clip(r_ds[..., 0], 0.0, 1.0) * 255.0).astype(np.uint8), mode="L").save(in_rgh)
         Image.fromarray(np.rint(np.clip(m_ds[..., 0], 0.0, 1.0) * 255.0).astype(np.uint8), mode="L").save(in_met)
 
-        # 2. Encode to DX10 DDS via Compressonator CLI (-EncodeWith HPC -Quality 1.0, AVX2 multi-core)
+        # 2. Encode to DDS via Compressonator CLI (-EncodeWith HPC -Quality 1.0, AVX2 multi-core).
+        #    Note: BC7 writes a 148B DX10 header (DXGI_FORMAT_BC7_UNORM=98; override to VK_FORMAT_BC7_SRGB_BLOCK
+        #    in vk_facet), while BC5 ('ATI2') and BC4 ('ATI1') write 128B legacy DX9 DDS headers.
         _run_cli(
             [str(cmp_exe), "-silent", "-noprogress", "-EncodeWith", "HPC", "-fd", "BC7", "-Quality", "1.0", str(in_alb), str(dds_alb)]
         )
@@ -334,7 +344,11 @@ def run_astc_for_material(
     return outputs
 
 
-def run_all_block_baselines(repo_root: Path, force: bool = False) -> list[BaselineArtifact]:
+def run_all_block_baselines(
+    repo_root: Path,
+    force: bool = False,
+    only_materials: set[str] | None = None,
+) -> list[BaselineArtifact]:
     manifest = json.loads((repo_root / "assets" / "manifest.json").read_text(encoding="utf-8"))
     tools_dir = repo_root / "tools"
     cmp_exe = find_compressonator(tools_dir)
@@ -344,6 +358,7 @@ def run_all_block_baselines(repo_root: Path, force: bool = False) -> list[Baseli
 
     all_artifacts: list[BaselineArtifact] = []
     for mat_rec in tqdm(manifest["materials"], desc="Running BCn-Mip & ASTC-Var baselines"):
-        all_artifacts.extend(run_bcn_for_material(mat_rec, repo_root, cmp_exe, force=force))
-        all_artifacts.extend(run_astc_for_material(mat_rec, repo_root, astc_exe, force=force))
+        mat_force = force and (only_materials is None or mat_rec["material_id"] in only_materials)
+        all_artifacts.extend(run_bcn_for_material(mat_rec, repo_root, cmp_exe, force=mat_force))
+        all_artifacts.extend(run_astc_for_material(mat_rec, repo_root, astc_exe, force=mat_force))
     return all_artifacts

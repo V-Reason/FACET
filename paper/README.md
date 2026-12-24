@@ -2,7 +2,7 @@
 
 本目录为 `FACET` IEEE Transactions 双栏英文论文（$\ge 8$ 页，不设上限）的唯一 LaTeX 源码区。
 
-## 基线约束（摘自 `../docs/SRS.md` `PR-01` ~ `PR-12`）
+## 基线约束（摘自 `../docs/01_requirements/SRS.md` `PR-01` ~ `PR-12`）
 
 1. **模板与页数**：已预置官方 `IEEEtran.cls`；单人完成，严格满足 **$\ge 8$ 页双栏（含 References）**，**不设页数上限**，具体最终页数在正式撰写阶段按内容自然确定。
 2. **源码规范**：

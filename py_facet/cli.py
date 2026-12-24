@@ -39,6 +39,12 @@ def main(argv: list[str] | None = None) -> int:
 
     p_base = sub.add_parser("baselines", help="Run BCn-Mip and ASTC-Var block compression baselines")
     p_base.add_argument("--force", action="store_true", help="Re-encode even if cached artifacts exist")
+    p_base.add_argument(
+        "--materials",
+        type=str,
+        default=None,
+        help="Optional comma-separated material_ids to scope --force re-encoding",
+    )
 
     p_eval = sub.add_parser("eval", help="Evaluate texture & shading metrics")
     p_eval.add_argument("--phase1", action="store_true", help="Evaluate Phase 1 block compression baselines")
@@ -55,7 +61,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[prepare] Done -> {manifest_path}")
         return 0
     if args.command == "baselines":
-        artifacts = run_all_block_baselines(repo_root, force=args.force)
+        only_mats = {m.strip() for m in args.materials.split(",") if m.strip()} if args.materials else None
+        artifacts = run_all_block_baselines(repo_root, force=args.force, only_materials=only_mats)
         print(f"[baselines] Completed {len(artifacts)} block-compressed artifacts.")
         return 0
     if args.command == "eval":

@@ -14,12 +14,14 @@ from __future__ import annotations
 import csv
 import json
 import math
+import warnings
 from pathlib import Path
 from typing import Any
 
 import flip_evaluator as flip
 import lpips
 import numpy as np
+from scipy.stats import spearmanr
 import torch
 from tqdm import tqdm
 
@@ -163,6 +165,13 @@ class FacetEvaluator:
             spec_lum = _specular_luminance_np(gt_spec)
             thresh = float(np.percentile(spec_lum, 90))
             mask = spec_lum >= thresh
+            mask_frac = float(np.mean(mask))
+            if thresh <= 1e-8 or mask_frac > 0.15:
+                warnings.warn(
+                    f"Degenerate Top-10% specular mask detected: thresh={thresh:.3e}, frac={mask_frac:.3f}",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
             diff_sq = (gt_srgb[mask].astype(np.float64) - pr_srgb[mask].astype(np.float64)) ** 2
             spec_rmses.append(float(math.sqrt(float(np.mean(diff_sq)))))
 
@@ -259,3 +268,37 @@ def evaluate_phase1_baselines(repo_root: Path) -> Path:
         writer.writeheader()
         writer.writerows(rows)
     return out_csv
+
+
+def compute_spearman_psnr_flip(
+    csv_path: Path,
+    target_bpp: float = 6.0,
+) -> dict[str, dict[str, float]]:
+    """Compute cross-material Spearman rank correlations per model at a fixed bitrate (FR-16).
+
+    Quantifies the texture-vs-shading fidelity disconnect:
+    - rho_albedo_flip / p_albedo_flip: Spearman(albedo_psnr, flip_mean) (ideal strong negative)
+    - rho_albedo_relit / p_albedo_relit: Spearman(albedo_psnr, relit_psnr)
+    """
+    by_model: dict[str, list[tuple[float, float, float]]] = {}
+    with csv_path.open("r", newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if abs(float(row["target_bpp"]) - target_bpp) > 1e-2:
+                continue
+            by_model.setdefault(row["model"], []).append(
+                (float(row["albedo_psnr"]), float(row["flip_mean"]), float(row["relit_psnr"]))
+            )
+
+    summary: dict[str, dict[str, float]] = {}
+    for model, triples in sorted(by_model.items()):
+        arr = np.asarray(triples, dtype=np.float64)
+        res_flip = spearmanr(arr[:, 0], arr[:, 1])
+        res_relit = spearmanr(arr[:, 0], arr[:, 2])
+        summary[model] = {
+            "n": float(len(triples)),
+            "rho_albedo_flip": float(res_flip.statistic),
+            "p_albedo_flip": float(res_flip.pvalue),
+            "rho_albedo_relit": float(res_relit.statistic),
+            "p_albedo_relit": float(res_relit.pvalue),
+        }
+    return summary
