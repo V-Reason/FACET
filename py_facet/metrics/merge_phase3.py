@@ -1,4 +1,14 @@
-"""Merge Phase 1 baselines, Phase 2 neural runs, and Phase 3 Vulkan parity/benchmarks into 33-col IR-02 SSOT CSV."""
+"""Merge Phase 1 baselines, Phase 2 neural runs, and Phase 3 Vulkan parity/benchmarks into 33-col IR-02 SSOT CSV.
+
+Phase 4 downstream consumption contract (PH3-03):
+1. Quality aggregation (Table II, Fig. 3, Fig. 4a/4b): filter `exec_path in {"tmu", "offline_only", "scalar"}`
+   and `loss_type in {"TexMSE", "N/A"}` so Multi-Scale Grid and HashGrid (expanded into scalar + coopvec rows)
+   are never double-counted.
+2. TinyMLP width ablation (W=16 / W=32 / W=64 in Fig. 4c): restrict all three widths strictly to the 4
+   representative materials {m01_blue_metal_plate, m05_brick_floor, m09_denim_fabric, m13_metal_grate_rusty}.
+3. Cross-stack parity tables: read directly from `artifacts/phase3_parity.json` (CSV columns `layer1/2_*`
+   broadcast m01 @ 6.00 bpp parity stats across rows to keep IR-02 non-null per FR-16).
+"""
 
 from __future__ import annotations
 

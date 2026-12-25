@@ -1,9 +1,9 @@
 # FACET 总体概要设计说明书（HLD: System Architecture）
 
 > **文档归属**：`docs/02_design/HLD_System_Architecture.md`  
-> **对齐基线**：`FACET-SRS-1.1.2`（[01_requirements/SRS.md](../01_requirements/SRS.md)）  
-> **状态**：Phase 2 Entry Gate 冻结基线（Frozen v1.1）  
-> **架构决策索引**：[ADR-001](../adr/ADR-001_Dual_Stack_and_FP32_GGX.md)、[ADR-002](../adr/ADR-002_Dataset_Calibration_Codecs.md)
+> **对齐基线**：`FACET-SRS-1.1.3`（[01_requirements/SRS.md](../01_requirements/SRS.md)）  
+> **状态**：Phase 3 闭环冻结基线（Frozen v1.2）  
+> **架构决策索引**：[ADR-001](../adr/ADR-001_Dual_Stack_and_FP32_GGX.md)、[ADR-002](../adr/ADR-002_Dataset_Calibration_Codecs.md)、[ADR-003](../adr/ADR-003_Vulkan_Memory_and_CoopVec.md)
 
 ---
 
@@ -69,7 +69,7 @@ flowchart TB
 | `py_facet/rendering/` | 强制关闭外层 AMP 的纯 `FP32` 可微 Cook-Torrance GGX 渲染器、Reinhard 与 sRGB OETF | `DR-03`, `FR-07`, `NFR-02` | 输入 7 通道张量 + `lights_quant.json` → 输出 `RenderOutputs`（独立漫反射/镜面分量） |
 | `py_facet/baselines/` | `BCn-Mip`（256/512/1024）与 `ASTC-Var`（12×12..4×4）反稻草人编解码基线 | `DR-05`, `DR-06` | 输出 `artifacts/baselines/{bcn,astc}/`（`.dds`、`.astc`、`reconstructed_1024.npz`） |
 | `py_facet/models/` | Iso-bpp 字节自动配平器与 5 P0 (+ 1 P1) 神经表征（含 STE 伪量化与理论 MACs/Bytes 核算） | `FR-01`–`FR-05`, `NFR-01` | 输入 UV $\in [0,1]^2$ → 输出 7 通道 `FP32` 预测与精确字节构成 |
-| `py_facet/training/` | 5,000 步微批次训练引擎（4,000 AMP + 1,000 STE）、`TexMSE` 与对数防爆 `PhysHybrid` 损失、断点续训 | `FR-06`, `FR-08`, `NFR-06` | 输出训练权重、日志与显存峰值记录 |
+| `py_facet/training/` | 5,000 步微批次训练引擎（4,000 AMP + 1,000 STE）、`TexMSE` 与一阶平衡 + 4 视角 Reinhard/sRGB `PhysHybrid` 损失、断点续训 | `FR-06`, `FR-08`, `NFR-06` | 输出训练权重、日志与显存峰值记录 |
 | `py_facet/export/` | 严格 64-Byte `FacetHeader` `.facet` 序列化/反序列化与 `CRC32`/`SHA256` 清单生成 | `FR-09`, `IR-01` | 输出 `artifacts/models/*.facet` 与 `artifacts/export_manifest.json` |
 | `py_facet/metrics/` | 贴图域 + 着色域（`LDR-FLIP 67 PPD`、`LPIPS AlexNet v0.1`、Top-10% 纯镜面 RMSE）+ 效率域聚合与 Spearman 检验 | `FR-16`, `IR-02` | 分阶段输出 `phase1_baselines_summary.csv` 与 `phase2_neural_summary.csv`，并与 Phase 3 Vulkan 计时日志归并为唯一论文真源 `artifacts/metrics_summary.csv` |
 | `py_facet/plots/` | 数据驱动矢量 PDF 图表（Fig. 1/3/4）与 LaTeX Table I–III 自动生成器 | `FR-17`, `PR-08`, `PR-12` | 输出 `paper/figures/` 与 `paper/tables/` |
@@ -115,4 +115,4 @@ flowchart TB
 | **Vulkan 硬件能力** | `VK_NV_cooperative_vector` (rev 4), `textureCompressionBC = true`, `ASTC = false` | ✅ 已核验 |
 | **Python 训练栈** | `uv` 管理 `.venv`：Python `3.13.9` + PyTorch `2.11.0+cu128` + `flip-evaluator 1.7` + `lpips 0.1.4` | ✅ 已核验 |
 | **便携压缩工具链** | `Compressonator CLI v4.6.0` (`HPC Q1.0`) + ARM `astcenc v5.7.1` (`avx2`) | ✅ 已核验 |
-| **C++ / 论文工具链** | MSVC + CMake + Ninja + Vulkan SDK 1.4 / Slang（Phase 3 安装）；本地 TeX Live 2026 | ⏳ Phase 3 补齐 Vulkan SDK/Slang |
+| **C++ / 论文工具链** | MSVC 2022 (`19.44`) + CMake + Ninja + Vulkan SDK `1.4.370.0` (`slangc 2026.23.1`)；本地 TeX Live 2026 | ✅ 已核验 |

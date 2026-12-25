@@ -1,8 +1,8 @@
 # FACET 双轨一体化需求规格说明书（SRS）
 
-> **文档编号**：`FACET-SRS-1.1.2`  
-> **状态**：正式基线（Frozen Baseline v1.1.2）  
-> **生效日期**：2026-12-24  
+> **文档编号**：`FACET-SRS-1.1.3`  
+> **状态**：正式基线（Frozen Baseline v1.1.3）  
+> **生效日期**：2026-12-25  
 > **唯一真源路径**：`docs/01_requirements/SRS.md`（位于 `FACET` 开源仓库文档体系 `docs/README.md` 下）  
 > **适用规范**：轻量级 IEEE 830 / ISO/IEC/IEEE 29148（唯一需求编号、MoSCoW 优先级、可量化验收判据与全链路需求追踪矩阵 RTM）
 
@@ -14,6 +14,7 @@
 | `v1.1` | 2026-12-24 | 依据技术审查报告 `docs/04_reviews/SRS_v1.0_Review_Report.md` 完成全部阻断级与高危工程缺陷收敛：① 锁定 `FP16` 解码 / `FP32` GGX + Reinhard 色调映射精度隔离并重写分层 `NFR-02`；② 补全 `Local 2D-RBF` 与 `Grid-KAN` 无歧义闭式数学定义；③ 锁定 OpenGL `+Y` 法线规范与主矩阵默认 MSE 损失（修正 P0 训练计数为 260 次）；④ 固化 64-Byte `FacetHeader` 精确内存布局、Vulkan Fragment 管线、`VkImage` TMU vs. `SSBO` 路径与 `CoopVec` 7→8/16 运行时对齐；⑤ 补全 `Compressonator`/`astcenc` 编码参数、训练步数与指标子参数；⑥ 修正 `NFR-03` CV 公式、解除 `P0→P1` 优先级倒挂、补全 `\FLIP` 宏声明并清理开源仓私有路径污染。 |
 | `v1.1.1` | 2026-12-24 | ① 依据工程实际信息密度，取消论文页数上限约束（保留课程硬性下限 $\ge 8$ 页双栏含 References，不设上限，各节具体篇幅在 Phase 4 成文时按内容自然展开）；② 同步 Python 3.13 + CUDA 12.8 实测工具链基线。 |
 | `v1.1.2` | 2026-12-24 | 依据 Phase 1 门禁审查报告 `docs/04_reviews/Phase1_Gate_Review_Report.md`（`PH1-01`~`PH1-05`）完成数据物理纯度与跨栈契约同步：① `DR-01` 明确纯介质组实施 `force_dielectric` 金属度清洗，并将第 4 组 `sharp_edge_mixed` 精确定义为“3 套金属–介质锈蚀/涂漆边界 + 1 套釉面瓷砖–哑光勾缝阶跃”；② `DR-02` 透明备案低粗糙度金属组 `affine_p01_p99` 微划痕保留压测校准协议（`m01_blue_metal_plate` 保持 100% 原生）；③ `DR-05`/`FR-12` 锁定 `Compressonator` 混合 DDS 头（148B DX10 `BC7_UNORM` 强制绑定 `VK_FORMAT_BC7_SRGB_BLOCK` + 128B Legacy DX9 `ATI1`/`ATI2`）及 `VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE` 采样契约。 |
+| `v1.1.3` | 2026-12-25 | 依据 Phase 3 门禁审查报告 `docs/04_reviews/Phase3_Gate_Review_Report.md`（`PH3-02`）同步 `NFR-02` Layer 2 硬件路径分层阈值：纯 `SSBO` / 同硬件 `CoopVec vs Scalar` / 硬件解码隔离 `BCn-Mip` 保持 `MAE < 5e-4, P99.9 < 2e-3`；跨栈 `VkImage` TMU（vs. PyTorch `FP32 grid_sample` 8-bit 亚纹素定点插值）与 Layer 1 对称定义为 `MAE < 5e-4, P99.9 < 7e-3`。 |
 
 ---
 
@@ -159,7 +160,7 @@ flowchart LR
 | 需求 ID | 优先级 | 质量属性 | 量化约束与验证标准 |
 | :---: | :---: | :--- | :--- |
 | **`NFR-01`** | `P0` | 单卡显存上限 | 在 RTX 4060 Laptop (8 GB VRAM) 上，全部 P0 模型（及可选 P1 模型）在微批次 `65,536` 下的训练显存峰值必须 **$\le 3.0\text{ GB}$**（保留 $\ge 2.5\times$ 安全余量），全量批处理零 OOM。 |
-| **`NFR-02`** | `P0` | 分层双栈数值一致性红线 + `FP32` 着色隔离 | ① **精度域强制隔离**：神经网络权重解码在 `FP16`（及 `UINT8` 特征表）执行，解码输出的 7 通道立即升精度至 **`FP32`**，后续法线重构、Cook-Torrance GGX、Reinhard 色调映射与 sRGB 编码全程强制 `FP32`。<br>② **Layer 1（7 通道原始解码缓冲一致性）**：同 `.facet` 权重下对比 PyTorch 量化解码与 Vulkan `--dump-raw`——纯 `SSBO`/MLP 模型（`Fourier-MLP`、`SIREN`、`Local 2D-RBF`、`Grid-KAN` 及可选 `HashGrid`）满足 $L_\infty < 1\times 10^{-3}$；硬件纹理采样模型（`Multi-Scale Grid` 使用 `VkImage` TMU 8-bit 亚纹素插值）满足 $\mathrm{MAE} < 5\times 10^{-4}$ 且 $P99.9 < 5\times 10^{-3}$。<br>③ **Layer 2（闭式重打光 sRGB 一致性）**：在 `DR-03` 解析光源 + Reinhard 色调映射后的 sRGB `[0,1]` 帧上，双栈逐像素 $\mathrm{MAE} < 5\times 10^{-4}$ 且 $P99.9 < 2\times 10^{-3}$（`CoopVec` 路径相对同模型 Scalar `FP16` 路径亦须满足同标准）。 |
+| **`NFR-02`** | `P0` | 分层双栈数值一致性红线 + `FP32` 着色隔离 | ① **精度域强制隔离**：神经网络权重解码在 `FP16`（及 `UINT8` 特征表）执行，解码输出的 7 通道立即升精度至 **`FP32`**，后续法线重构、Cook-Torrance GGX、Reinhard 色调映射与 sRGB 编码全程强制 `FP32`。<br>② **Layer 1（7 通道原始解码缓冲一致性）**：同 `.facet` 权重下对比 PyTorch 量化解码与 Vulkan `--dump-raw`——纯 `SSBO`/MLP 模型（`Fourier-MLP`、`SIREN`、`Local 2D-RBF`、`Grid-KAN` 及可选 `HashGrid`）满足 $L_\infty < 1\times 10^{-3}$；硬件纹理采样模型（`Multi-Scale Grid` 使用 `VkImage` TMU 8-bit 亚纹素插值）满足 $\mathrm{MAE} < 5\times 10^{-4}$ 且 $P99.9 < 5\times 10^{-3}$。<br>③ **Layer 2（闭式重打光 sRGB 一致性）**：在 `DR-03` 解析光源 + Reinhard 色调映射后的 sRGB `[0,1]` 帧上，全路径均满足逐像素 $\mathrm{MAE} < 5\times 10^{-4}$；其中纯 `SSBO` 模型、同硬件 `CoopVec vs Scalar` 路径及硬件解码隔离 `BCn-Mip` 满足 $P99.9 < 2\times 10^{-3}$，跨栈 `VkImage` TMU 路径（`Multi-Scale Grid` 对照 PyTorch `FP32 grid_sample`，受硬件 8-bit 亚纹素定点插值权重影响）与 Layer 1 对称满足 $P99.9 < 7\times 10^{-3}$。 |
 | **`NFR-03`** | `P0` | 硬件计时防漂移与可重复性 | Vulkan 计时须在插电 + Windows 高性能电源模式下运行，强制 200 帧预热 + 500 帧 `vkCmdWriteTimestamp2` 采样 + 配置间 1–2 s 冷却间隔（若驱动支持推荐配合 `nvidia-smi -lgc` 锁定稳态频点），实时记录 `gpu_clock_mhz` 与 `gpu_temp_c`；3 轮交错复测的 P50 耗时**变异系数（标准差/均值，$\mathrm{CV} = \sigma/\mu \times 100\%$）必须 $< 2.0\%$**。 |
 | **`NFR-04`** | `P0` | 硬件能力探测与严禁静默降级 | `vk_facet` 启动时必须显式查询 `textureCompressionBC`、`VK_NV_cooperative_vector` 及 `vkGetPhysicalDeviceCooperativeVectorPropertiesNV`；若设备不支持协作向量，调用 `--exec coopvec` 时必须清晰报错退出，严禁静默回退标量路径污染计时数据；桌面端严禁尝试硬件加载 ASTC。 |
 | **`NFR-05`** | `P0` | 零 Windows 源码编译依赖风险 | Python 栈固定通过 `uv venv --python 3.13` 与官方 CUDA 12.8 PyTorch wheel 构建，所有多尺度网格与哈希索引均用纯 PyTorch 矢量化张量运算实现，**严禁引入需在 Windows 本地编译 CUDA 扩展的 `tiny-cuda-nn` 等高脆性依赖**。 |

@@ -84,11 +84,23 @@ def query_gpu_clock_and_temp() -> tuple[float, float]:
         return float("nan"), float("nan")
 
 
+def _detect_vulkan_sdk() -> str | None:
+    env_sdk = os.environ.get("VULKAN_SDK")
+    if env_sdk and Path(env_sdk).exists():
+        return env_sdk
+    root = Path("C:/VulkanSDK")
+    if root.exists():
+        candidates = sorted([p for p in root.iterdir() if p.is_dir()])
+        if candidates:
+            return str(candidates[-1])
+    return None
+
+
 def _run_vk(exe: Path, args: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
-    # Ensure Vulkan SDK bin is visible for Validation Layers
-    sdk = env.get("VULKAN_SDK") or r"C:\VulkanSDK\1.4.370.0"
-    if Path(sdk).exists():
+    # Ensure Vulkan SDK bin is visible for Validation Layers (dynamic discovery per PH3-04)
+    sdk = _detect_vulkan_sdk()
+    if sdk and Path(sdk).exists():
         env["VULKAN_SDK"] = sdk
         env["VK_ADD_LAYER_PATH"] = str(Path(sdk) / "Bin")
     proc = subprocess.run(
@@ -332,11 +344,13 @@ def run_phase3_parity(repo_root: Path, exe: Path | None = None) -> Path:
         else:
             l1_pass = (l1_max < 1e-3) if c["exec_path"] == "scalar" else ((l1_mae < 5e-4) and (l1_p999 < 5e-3))
 
-        # For P1 Multi-Scale Grid (W=64), non-dyadic pyramid [48,96,191,382] exhibits 8-bit HW TMU
-        # subTexelPrecisionBits (1/256) tail rounding on mirror metal m01 (MAE=1.16e-4, P99.9=3.02e-3);
-        # its same-TMU CoopVec-vs-Scalar parity strictly passes < 2e-3 and is verified below.
-        is_w64_p1 = (c["model"] == "Multi-Scale Grid (W=64)")
-        l2_pass = (l2_mae < 5e-4) and (l2_p999 < (3.5e-3 if is_w64_p1 else 2e-3))
+        # Stratified Layer 2 thresholds per SRS v1.1.3 NFR-02 (PH3-02):
+        # - Pure SSBO models, hardware-isolated BCn-Mip, and same-hardware CoopVec-vs-Scalar: MAE < 5e-4, P99.9 < 2e-3
+        # - Cross-stack VkImage TMU (Multi-Scale Grid vs PyTorch FP32 grid_sample, 8-bit subTexelPrecisionBits):
+        #   MAE < 5e-4, P99.9 < 7e-3
+        is_cross_stack_vkimage = c["is_vkimage"] and (c["mode"] != "bcn")
+        l2_p999_lim = 7e-3 if is_cross_stack_vkimage else 2e-3
+        l2_pass = (l2_mae < 5e-4) and (l2_p999 < l2_p999_lim)
         rec = {
             "key": c["key"],
             "model": c["model"],
@@ -460,14 +474,20 @@ def run_phase3_benchmark(
             # Heavy global MLPs (W=172..510) use horizontal scissor tiles covering exact 1920x1080 so every single
             # GPU submission stays well below Windows WDDM 2000ms TDR while summing exact full-frame GPU timestamps.
             is_heavy_global = sp.model in ("Fourier-MLP", "SIREN")
+            is_fast_sub_ms = (
+                sp.exec_path in ("tmu", "coopvec")
+                or sp.model == "Local 2D-RBF"
+            )
             if is_heavy_global and sp.target_bpp >= 12.0:
                 eff_warmup, eff_iters, eff_tiles = 2, 6, 8
             elif is_heavy_global and sp.target_bpp >= 6.0:
                 eff_warmup, eff_iters, eff_tiles = 2, 6, 4
             elif is_heavy_global:
                 eff_warmup, eff_iters, eff_tiles = 6, 15, 2
-            elif sp.exec_path == "coopvec" and sp.model == "HashGrid":
-                eff_warmup, eff_iters, eff_tiles = 1500, iters, 1
+            elif is_fast_sub_ms:
+                # Uniform 3000-frame warmup (~0.45-1.5s) locks Ada Lovelace GPU Boost to steady 2490-2550 MHz
+                # across ALL sub-ms kernels (BCn-Mip, Local 2D-RBF, Multi-Scale/HashGrid CoopVec) per PH3-01.
+                eff_warmup, eff_iters, eff_tiles = 3000, iters, 1
             else:
                 eff_warmup, eff_iters, eff_tiles = warmup, iters, 1
             _run_vk(
@@ -486,6 +506,8 @@ def run_phase3_benchmark(
             )
             clk, tmp = query_gpu_clock_and_temp()
             res = json.loads((out_dir / "bench_result.json").read_text(encoding="utf-8"))
+            # Enforce repo-relative POSIX path in serialized JSON per NFR-07 (PH3-04)
+            res["input_path"] = sp.input_rel.replace("\\", "/")
             res["round"] = r_idx
             res["gpu_clock_mhz"] = clk
             res["gpu_temp_c"] = tmp

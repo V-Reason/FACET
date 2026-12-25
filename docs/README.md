@@ -9,14 +9,14 @@
 | 目录 / 文档 | 软工生命周期归属 | 对应研发阶段 | 当前状态 | 说明 |
 | :--- | :--- | :---: | :---: | :--- |
 | **`01_requirements/`** | **定义期（需求分析）** | Phase 0 | — | 需求唯一真源与全链路 RTM |
-| ├ [SRS.md](01_requirements/SRS.md) | 需求规格说明书（IEEE 830 / 29148） | Phase 0 (全周期) | ✅ `Frozen v1.1.2` | 52 条双轨一体化正式需求、MoSCoW 与 RTM（已同步 `PH1-01`~`05`） |
+| ├ [SRS.md](01_requirements/SRS.md) | 需求规格说明书（IEEE 830 / 29148） | Phase 0 (全周期) | ✅ `Frozen v1.1.3` | 52 条双轨一体化正式需求、MoSCoW 与 RTM（已同步 `PH1`–`PH3` 全量基线） |
 | **`02_design/`** | **开发期（总体设计 + 详细设计）** | Phase 1–3 | — | 架构视图、数学闭式与二进制/着色器接口蓝图 |
-| ├ [HLD_System_Architecture.md](02_design/HLD_System_Architecture.md) | 概要设计说明书（4+1 视图 / DFD） | Phase 1→2 前 | ✅ `Frozen v1.1` | PyTorch/Vulkan 双栈解耦边界、模块依赖、CSV 归并链路与 Phase 1→3 跨栈契约 |
+| ├ [HLD_System_Architecture.md](02_design/HLD_System_Architecture.md) | 概要设计说明书（4+1 视图 / DFD） | Phase 1→3 | ✅ `Frozen v1.2` | PyTorch/Vulkan 双栈解耦边界、模块依赖、CSV 归并链路、ADR-003 与全工具链核验 |
 | ├ [LLD_Neural_Models_and_Facet_Format.md](02_design/LLD_Neural_Models_and_Facet_Format.md) | Phase 2 详细设计说明书 | Phase 1→2 前 | ✅ `Frozen v1.2` | 5+1 类神经表征闭式方程、Iso-bpp 配平、STE/UNORM、一阶平衡 `PhysHybrid` 与 64B `.facet` 协议 |
 | ├ [LLD_Vulkan_Shader_and_CoopVec.md](02_design/LLD_Vulkan_Shader_and_CoopVec.md) | Phase 3 详细设计说明书 | Phase 2→3 前 | ✅ `Frozen v1.0` | Fragment 管线、`VkImage`/`SSBO`、DDS 128B/148B、`FP32` GGX 与 CoopVec 7→8/16 |
 | **`03_verification/`** | **开发期（V&V 测试计划与确认报告）** | Phase 1–3 | — | 总体设计即定测试计划，实测出确认报告 |
-| ├ [Test_Plan.md](03_verification/Test_Plan.md) | 总体 V&V 测试计划 | Phase 1→2 前 | ✅ `Frozen v1.1` | 单元测试、Phase 1 门禁集成用例、Phase 2 预算/数值/冒烟/STE 用例与 Phase 3 `NFR-02/03` 用例 |
-| ├ [Phase3_Parity_and_Bench_Report.md](03_verification/Phase3_Parity_and_Bench_Report.md) | Phase 3 确认测试报告 | Phase 3 结束 | ✅ `Full Pass` | 15 构型双栈误差全表、31 构型 3 轮计时 CV (`<=1.26%`) 与 `VK_NV_cooperative_vector` (`12.0×–15.4×`) 实录 |
+| ├ [Test_Plan.md](03_verification/Test_Plan.md) | 总体 V&V 测试计划 | Phase 1→3 | ✅ `Frozen v1.2` | 单元测试、Phase 1 门禁、Phase 2 预算/数值/STE 用例与 Phase 3 `NFR-02/03/07` 硬件分层用例 |
+| ├ [Phase3_Parity_and_Bench_Report.md](03_verification/Phase3_Parity_and_Bench_Report.md) | Phase 3 确认测试报告 | Phase 3 结束 | ✅ `Full Pass v1.1` | 15 构型双栈误差、31 构型统一满频 3 轮 CV (`<=1.26%`)、`Cycles/Texel` 与 `CoopVec` (`4.8×–15.4×`) 实录 |
 | **`04_reviews/`** | **SQA 质量保证（评审与阶段门禁）** | Phase 0–4 | — | 里程碑独立只读审查，严控阶段准出质量 |
 | ├ [SRS_v1.0_Review_Report.md](04_reviews/SRS_v1.0_Review_Report.md) | 需求基线技术审查报告 | Phase 0 | ✅ 已闭环 | 发现并闭环 5 P0 / 6 P1 / 4 P2 缺陷，推动升级至 `v1.1` |
 | ├ [Phase1_Gate_Review_Report.md](04_reviews/Phase1_Gate_Review_Report.md) | Phase 1 门禁审计报告 | Phase 1 | ✅ 已闭环 (`Full Pass`) | 全量审计 16 材质 / 192 DDS / 192 ASTC / 112 CSV；标记 `PH1-01`~`05` |
@@ -24,7 +24,8 @@
 | ├ [Phase1.5_Docs_Audit_and_Phase2_Entry_Gate.md](04_reviews/Phase1.5_Docs_Audit_and_Phase2_Entry_Gate.md) | Phase 1.5 文档深审与 Phase 2 准入门禁报告 | Phase 1.5→2 | ✅ 已闭环 (`GO`) | 发现 `LLD-P0-01`~`04` 与 `LLD-P1-01`~`03`，经 `LLD/HLD/Test_Plan v1.1` 补丁全部闭环放行 |
 | ├ [Phase2_Gate_Review_Report.md](04_reviews/Phase2_Gate_Review_Report.md) | Phase 2 门禁审计报告 | Phase 2 结束 | ✅ 已闭环 (`Full Pass`) | 审计 260 次训练、STE 跌落与 RQ1/RQ2；标记 `PH2-01`~`04` 并给出 P1 ROI 分析 |
 | ├ [Phase2_Review_Remediation_Log.md](04_reviews/Phase2_Review_Remediation_Log.md) | Phase 2 评审闭环台账与门禁签收 | Phase 2 闭环 | ✅ `Full Pass` | `PH2-01`~`04` 闭环实录、修复前后 Table III 对照、统一 `bytes_per_texel` 与全量 13/13 验收 |
-| ├ `Phase3_Gate_Review_Report.md` | Phase 3 门禁审计报告 | Phase 3 结束 | ⏳ 待审查 | 审计 0 Validation Error、`NFR-02` 一致性与 `NFR-03` 计时稳定性 |
+| ├ [Phase3_Gate_Review_Report.md](04_reviews/Phase3_Gate_Review_Report.md) | Phase 3 门禁审计报告 | Phase 3 结束 | ✅ 已闭环 (`9.38/10`) | 独立复验 320 `.facet`、35 次 Validation、8-bit TMU 仿真与 DVFS 频点；标记 `PH3-01`–`06` |
+| ├ [Phase3_Review_Remediation_Log.md](04_reviews/Phase3_Review_Remediation_Log.md) | Phase 3 评审闭环台账与门禁签收 | Phase 3 闭环 | ✅ `Full Pass` | 闭环 `PH3-01`–`06`（10 构型满频补采、`NFR-02` 分层、`NFR-07` 路径清理与 `16/16 pytest` 放行签收） |
 | ├ `Phase4_Paper_Submission_Audit.md` | Phase 4 论文终稿审计报告 | Phase 4 交付前 | ⏳ 待审查 | 审计 $\ge 8$ 页 IEEE 模板、30+ 引文、数据 100% 溯源与去 AI 腔 |
 | **`05_guides/`** | **交付与维护期（用户与维护手册）** | Phase 4 | — | 面向开源社区与审稿复现的操作指南 |
 | ├ `Reproducibility_and_Runbook.md` | 环境搭建与单卡复现手册 | Phase 4 交付前 | ⏳ 待编写 | `uv`+CUDA 12.8、Vulkan/Slang、工具下载、断点续训与 GPU 锁频排查 |

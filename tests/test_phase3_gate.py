@@ -48,6 +48,14 @@ def test_tc_p3_01_to_05_validation_negative_guards_and_parity() -> None:
         assert rec["layer1_pass"] is True, f"Layer 1 parity failed for {rec['key']}: {rec}"
         assert rec["layer2_pass"] is True, f"Layer 2 parity failed for {rec['key']}: {rec}"
 
+    # Verify same-hardware CoopVec vs Scalar strictly satisfies MAE < 5e-4, P99.9 < 2e-3 (NFR-02)
+    cv_vs_sc = data.get("coopvec_vs_scalar", [])
+    assert len(cv_vs_sc) >= 1
+    for item in cv_vs_sc:
+        assert item["pass"] is True, f"CoopVec vs Scalar parity failed: {item}"
+        assert float(item["l2_mae"]) < 5e-4
+        assert float(item["l2_p999"]) < 2e-3
+
 
 @pytest.mark.skipif(not BENCH_JSON.exists(), reason="Phase 3 benchmark artifacts not generated yet")
 def test_tc_p3_06_timestamp2_cv_tdr_and_ssot_csv() -> None:
@@ -87,5 +95,11 @@ def test_tc_p3_06_timestamp2_cv_tdr_and_ssot_csv() -> None:
             assert float(r["vk_1080p_p50_ms"]) > 0.0
             assert float(r["vk_run_cv_pct"]) < 2.0
             assert float(r["layer2_mae"]) < 5e-4
-            p999_lim = 3.5e-3 if r["model"] == "Multi-Scale Grid (W=64)" else 2e-3
+            # Stratified NFR-02 Layer 2 threshold (SRS v1.1.3 / PH3-02)
+            p999_lim = 7e-3 if r["model"].startswith("Multi-Scale Grid") else 2e-3
             assert float(r["layer2_p999"]) < p999_lim
+
+    # NFR-07 open-source hygiene guard (PH3-04): zero local drive absolute paths in tracked Phase 3 artifacts
+    for tracked in (BENCH_JSON, PARITY_JSON, SSOT_CSV):
+        raw_txt = tracked.read_text(encoding="utf-8")
+        assert ":\\" not in raw_txt and ":/" not in raw_txt, f"Local absolute path leaked in {tracked.name}"

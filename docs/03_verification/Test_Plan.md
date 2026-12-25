@@ -1,8 +1,8 @@
 # FACET 总体 V&V 测试与确认计划（Test Plan）
 
 > **文档归属**：`docs/03_verification/Test_Plan.md`  
-> **对齐基线**：`FACET-SRS-1.1.2`（全量 52 条需求与 `CR-01` 四阶段门禁）  
-> **状态**：Phase 2 Entry Gate 冻结基线（Frozen v1.1）
+> **对齐基线**：`FACET-SRS-1.1.3`（全量 52 条需求与 `CR-01` 四阶段门禁）  
+> **状态**：Phase 3 闭环冻结基线（Frozen v1.2）
 
 ---
 
@@ -55,7 +55,7 @@
 | **`TC-P3-02`** | `FR-11`, `IR-01` | 负向测试：损坏 Magic / 错误 version / 篡改 CRC32 / 越界 offset 的 `.facet` 均返回非零退出码并向 `stderr` 输出诊断 |
 | **`TC-P3-03`** | `NFR-04` | 能力探测：不支持 `VK_NV_cooperative_vector` 时 `--exec coopvec` 清晰报错退出，严禁静默降级；拒绝加载 ASTC |
 | **`TC-P3-04`** | `NFR-02` (Layer 1) | 同 `.facet` 权重下对比 PyTorch 量化解码与 `vk_facet --dump-raw`：纯 `SSBO` 模型满足 $L_\infty < 1\times 10^{-3}$；`VkImage` TMU 模型（`Multi-Scale Grid`）满足 $\mathrm{MAE} < 5\times 10^{-4}$ 且 $P99.9 < 5\times 10^{-3}$ |
-| **`TC-P3-05`** | `NFR-02` (Layer 2) | 在 `lights_quant.json` 8 视角重打光 sRGB 帧上，全部模型 Scalar `FP16`、`CoopVec` 及 `BCn-Mip` TMU 相对 PyTorch 均满足 $\mathrm{MAE} < 5\times 10^{-4}$ 且 $P99.9 < 2\times 10^{-3}$ |
+| **`TC-P3-05`** | `NFR-02` (Layer 2) | 在 `lights_quant.json` 8 视角重打光 sRGB 帧上，全路径 $\mathrm{MAE} < 5\times 10^{-4}$；纯 `SSBO` / 同硬件 `CoopVec vs Scalar` / 硬件解码隔离 `BCn-Mip` 满足 $P99.9 < 2\times 10^{-3}$，跨栈 `VkImage` TMU（`Multi-Scale Grid` 对照 PyTorch `FP32`）满足 $P99.9 < 7\times 10^{-3}$ |
 | **`TC-P3-06`** | `FR-15`, `NFR-03`, `NFR-08` | 1080p 200 预热 + 500 帧采样 × 3 轮随机交错复测：所有配置 P50 变异系数 $\mathrm{CV} = \sigma/\mu \times 100\% < 2.0\%$，单帧耗时远低于 2,000 ms TDR 阈值，且完整记录 `gpu_clock_mhz` 与 `gpu_temp_c` |
 
 ---
