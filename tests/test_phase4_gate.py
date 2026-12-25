@@ -6,7 +6,6 @@ import re
 from pathlib import Path
 
 from py_facet.plots.ssot import (
-    CATEGORY_ORDER,
     MAIN_MODELS_ORDER,
     NEURAL_MODELS_ORDER,
     aggregate_quality_by_model_bpp,
@@ -51,7 +50,7 @@ def test_ph3_03_ssot_consumption_guards() -> None:
 
 
 def test_phase4_figures_tables_and_showcase_exist() -> None:
-    """Verify FR-17 figures/tables and FR-18 isolated showcase spheres exist and are non-empty."""
+    """Verify all 7 publication PDFs, 4 LaTeX tables, and isolated showcase spheres exist."""
     fig_dir = REPO_ROOT / "paper" / "figures"
     for name in (
         "fig1_teaser.pdf",
@@ -59,6 +58,8 @@ def test_phase4_figures_tables_and_showcase_exist() -> None:
         "fig3_qualitative.pdf",
         "fig4_pareto.pdf",
         "fig5_categories.pdf",
+        "fig6_anatomy.pdf",
+        "fig7_ablation_visual.pdf",
     ):
         p = fig_dir / name
         assert p.exists() and p.stat().st_size > 10_000, f"Missing or tiny figure: {p}"
@@ -75,23 +76,29 @@ def test_phase4_figures_tables_and_showcase_exist() -> None:
 
     showcase_dir = REPO_ROOT / "artifacts" / "renders" / "showcase"
     spheres = list(showcase_dir.glob("sphere_*.png"))
-    assert len(spheres) >= 4, f"Expected >= 4 FR-18 showcase spheres, found {len(spheres)}"
+    assert len(spheres) >= 4, f"Expected >= 4 showcase spheres, found {len(spheres)}"
 
 
-def test_paper_latex_compliance_and_nfr07() -> None:
-    """Verify PR-01..PR-12 LaTeX rules, >= 30 cited refs, >= 8 PDF pages, and NFR-07 hygiene."""
+def test_paper_latex_compliance_hygiene_and_nfr07() -> None:
+    """Verify PR-01..PR-12 LaTeX rules, zero spec-ID leaks, <=35 texttt, and NFR-07 hygiene."""
     tex_path = REPO_ROOT / "paper" / "main.tex"
     bib_path = REPO_ROOT / "paper" / "references.bib"
     pdf_path = REPO_ROOT / "paper" / "main.pdf"
     log_path = REPO_ROOT / "paper" / "main.log"
+    runbook_path = REPO_ROOT / "docs" / "05_guides" / "Reproducibility_and_Runbook.md"
 
     tex = tex_path.read_text(encoding="utf-8")
     bib = bib_path.read_text(encoding="utf-8")
+    runbook = runbook_path.read_text(encoding="utf-8")
 
     # PR-11 mandatory macros
     assert r"\usepackage{graphicx}" in tex
     assert r"\newcommand{\FLIP}{\protect\reflectbox{F}LIP}" in tex
     assert r"\documentclass[journal]{IEEEtran}" in tex
+
+    # Runbook CLI flag parity with vk_facet/src/main.cpp
+    assert "--mode probe" in runbook
+    assert "vk_facet.exe --probe" not in runbook
 
     # PR-02 abstract word count 190-220
     ab = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex, re.S)
@@ -107,21 +114,48 @@ def test_paper_latex_compliance_and_nfr07() -> None:
     assert len(bib_keys) >= 30
     assert bib_keys == cited_keys, f"Bib/cite mismatch: uncited={bib_keys - cited_keys}, missing={cited_keys - bib_keys}"
 
+    # Phase 4 review guard: zero internal software-spec IDs, factual errors, or excessive \texttt
+    non_comment_lines = [
+        ln for ln in tex.splitlines() if not ln.lstrip().startswith("%")
+    ]
+    for tbl_file in (REPO_ROOT / "paper" / "tables").glob("*.tex"):
+        non_comment_lines.extend(
+            ln for ln in tbl_file.read_text(encoding="utf-8").splitlines() if not ln.lstrip().startswith("%")
+        )
+    prose_blob = "\n".join(non_comment_lines)
+
+    forbidden_patterns = [
+        r"\bIR-0\d\b",
+        r"\bNFR-0\d\b",
+        r"\bDR-0\d\b",
+        r"\bFR-\d+\b",
+        r"\bPR-\d+\b",
+        r"\bCR-0\d\b",
+        r"\bSSOT\b",
+        r"\bP0\b",
+        r"\bP1\b",
+        r"affine_p01_p99",
+        r"force_dielectric",
+        r"honestly left blank",
+        r"\bGELU\b",
+        r"G\{=\}256",
+    ]
+    for pat in forbidden_patterns:
+        assert re.search(pat, prose_blob) is None, f"Forbidden internal spec token or typo matched: {pat}"
+
+    texttt_count = len(re.findall(r"\\texttt\{", tex))
+    assert texttt_count <= 35, f"Excessive \\texttt usage ({texttt_count} > 35)"
+
     # NFR-07 zero local Windows drive paths in paper sources or runbook
-    for check_p in (
-        tex_path,
-        bib_path,
-        REPO_ROOT / "README.md",
-        REPO_ROOT / "docs" / "05_guides" / "Reproducibility_and_Runbook.md",
-    ):
+    for check_p in (tex_path, bib_path, REPO_ROOT / "README.md", runbook_path):
         txt = check_p.read_text(encoding="utf-8")
         assert "C:\\Users\\" not in txt, f"Private user path leaked in {check_p}"
 
-    # PR-01 compiled PDF exists and >= 8 pages with 0 severe Overfull hbox (> 10pt)
+    # PR-01 compiled PDF exists and >= 8 pages with 0 Overfull hbox > 1.0pt
     assert pdf_path.exists() and pdf_path.stat().st_size > 500_000
     if log_path.exists():
         log = log_path.read_text(encoding="utf-8", errors="ignore")
         m_pages = re.search(r"Output written on main\.pdf \((\d+) pages", log)
         assert m_pages is not None and int(m_pages.group(1)) >= 8
-        big_overfull = [float(x) for x in re.findall(r"Overfull \\hbox \(([0-9.]+)pt too wide\)", log) if float(x) > 10.0]
-        assert not big_overfull, f"Severe Overfull hbox detected: {big_overfull}"
+        overfull = [float(x) for x in re.findall(r"Overfull \\hbox \(([0-9.]+)pt too wide\)", log) if float(x) > 1.0]
+        assert not overfull, f"Overfull hbox (>1.0pt) detected: {overfull}"

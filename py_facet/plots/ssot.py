@@ -234,6 +234,11 @@ def load_ablation_rows(repo_root: Path) -> list[dict[str, Any]]:
     ]
 
 
+def ablation_lookup_by_mat_model_loss(repo_root: Path) -> dict[tuple[str, str, str], dict[str, Any]]:
+    """Index 6.00 bpp ablation rows by (material_id, model, loss_type)."""
+    return {(r["material_id"], r["model"], r["loss_type"]): r for r in load_ablation_rows(repo_root)}
+
+
 def load_width_ablation_rows(repo_root: Path) -> dict[int, dict[str, float]]:
     """PH3-03 Rule 2: Strict 4-material-aligned Multi-Scale Grid W=16/32/64 @ 6.00 bpp TexMSE."""
     all_rows = load_all_ssot_rows(repo_root)

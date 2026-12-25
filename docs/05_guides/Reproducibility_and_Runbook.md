@@ -30,7 +30,7 @@ cmake -S vk_facet -B vk_facet/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build vk_facet/build --parallel
 
 # Probe GPU capabilities & VK_NV_cooperative_vector support (NFR-04)
-.\vk_facet\build\vk_facet.exe --probe
+.\vk_facet\build\vk_facet.exe --mode probe
 ```
 
 ### 1.3 LaTeX Paper Build Stack (`paper/`)

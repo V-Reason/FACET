@@ -10,13 +10,13 @@
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 
-% Use core Computer Modern typewriter for clean compact monospace across minimal TeX Live & Overleaf
+% Core Computer Modern typewriter for compact monospace across minimal TeX Live & Overleaf
 \renewcommand{\ttdefault}{cmtt}
 
 % Mandatory NVIDIA FLIP typographic macro (SRS PR-11)
 \newcommand{\FLIP}{\protect\reflectbox{F}LIP}
 
-\hyphenation{micro-facet Cook-Torrance multi-scale co-operative bi-linear}
+\hyphenation{micro-facet Cook-Torrance multi-scale co-operative bi-linear an-iso-tropic}
 
 \begin{document}
 
@@ -24,7 +24,7 @@
 
 \author{Yushan~Zhou%
 \thanks{Yushan Zhou is with the College of Software, Jilin University, Changchun, China (e-mail: vreason@qq.com).}
-\thanks{Code, benchmark manifests, and reproducible evaluation scripts are available in the FACET repository.}
+\thanks{Code, benchmark manifests, and reproducible evaluation scripts are provided in the companion FACET open-source repository.}
 }
 
 \markboth{FACET: Neural Material Representation Benchmark}%
@@ -33,12 +33,13 @@
 \maketitle
 
 \begin{abstract}
-Real-time physically based rendering (PBR) relies on multi-channel surface maps whose memory footprint grows rapidly with asset resolution.
-Recent neural texture compression methods replace fixed-rate block codecs with learned coordinate representations, yet machine learning benchmarks evaluate these models using 2D image PSNR while ignoring nonlinear shading and GPU execution latency.
-We present \textbf{FACET}, a reproducible dual-stack benchmark (PyTorch training plus native C++20 Vulkan 1.4/Slang fragment evaluation) that audits six machine learning function approximation paradigms alongside desktop BCn-Mip and offline ASTC-Var anchors under strictly matched disk bitrates (1.50, 6.00, and 12.00\,bpp).
-Across 16 stratified $1024^2$ materials and eight analytic FP32 Cook-Torrance GGX views, we show that 2D albedo PSNR fails to predict relit perceptual error (\FLIP): seven of eight methods exhibit no statistically significant rank correlation ($p > 0.05$).
-Ablating a balanced physically guided loss separates objective mismatch in smooth models (\FLIP\ reduced by up to 12.0\%) from structural inductive-bias ceilings.
-Finally, steady-boost 1080p Vulkan profiling on an RTX 4060 Laptop GPU reveals that VK\_NV\_cooperative\_vector accelerates Multi-Scale Grid decoding by $13.0\times$--$15.4\times$ to 0.149--0.178\,ms, matching hardware BCn-Mip latency (0.144\,ms) while outperforming it by $+2.67$\,dB relit PSNR and $2.55\times$ LPIPS.
+Real-time physically based rendering (PBR) depends on multi-channel surface maps whose memory footprint scales quadratically with resolution.
+Learned coordinate networks compress these assets beyond fixed-rate block codecs, yet machine learning studies typically score reconstructions with 2D pixel PSNR.
+That 2D metric ignores both nonlinear microfacet shading and inline fragment-shader execution cost.
+We introduce \textbf{FACET}, a dual-stack benchmark pairing PyTorch quantization-aware training with a native C++20 Vulkan~1.4/Slang fragment evaluator across six function approximation families and two block compression anchors (desktop BCn-Mip and offline ASTC-Var) at equal disk bitrates (1.50, 6.00, and 12.00\,bpp).
+Evaluated across 16 stratified $1024^2$ materials under eight analytic FP32 Cook-Torrance GGX lighting conditions, 2D albedo PSNR fails to predict relit perceptual error (\FLIP): seven of the eight methods show no statistically significant rank correlation ($p > 0.05$).
+Training with a balanced physics-guided relighting loss reduces \FLIP\ by up to 12.0\% on smooth, capacity-limited models, separating objective mismatch from architectural inductive-bias ceilings.
+On an RTX~4060 Laptop GPU at 1080p, VK\_NV\_cooperative\_vector speeds up TMU-backed Multi-Scale Grid decoding by $13.0\times$--$15.4\times$ to 0.149--0.178\,ms, approaching fixed-function BCn-Mip latency (0.144\,ms) while improving relit PSNR by $+2.67$\,dB and LPIPS by $2.55\times$.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -48,151 +49,153 @@ Implicit neural representations, neural texture compression, physically based re
 \section{Introduction}
 \label{sec:intro}
 
-\IEEEPARstart{M}{odern} interactive graphics engines represent surface appearance using multi-channel physically based rendering (PBR) texture sets containing linear albedo, tangent-space normal, roughness, and metallic maps~\cite{burley2012physically,karis2013real}.
-An uncompressed 7-channel $1024^2$ PBR material consumes 56\,bits per pixel (7.00\,MiB), forcing real-time engines to rely on hardware block compression such as Direct3D BC7/BC5/BC4~\cite{microsoft2024bcn} or mobile ASTC~\cite{nystad2012adaptive}.
-Because desktop hardware block formats enforce fixed bitrates and power-of-two mipmap steps, reducing bandwidth below 24\,bpp requires aggressive spatial downsampling that blurs micro-surface normals and collapses specular highlights.
+\IEEEPARstart{M}{odern} real-time graphics engines describe surface appearance through multi-channel physically based rendering (PBR) texture sets comprising linear albedo, tangent-space normal, roughness, and metallic maps~\cite{burley2012physically,karis2013real}.
+At $1024^2$ resolution, an uncompressed 7-channel material occupies 56\,bits per pixel (7.00\,MiB).
+To stay within VRAM budgets, production pipelines rely on fixed-rate hardware block codecs such as Direct3D BC7/BC5/BC4~\cite{microsoft2024bcn} on desktop GPUs or ASTC~\cite{nystad2012adaptive} on mobile processors.
+Because desktop block formats enforce fixed block footprints and power-of-two mipmap steps, pushing storage below 24\,bpp requires spatial downsampling that blurs micro-normals and washes out specular highlights.
 
-Implicit neural representations (INRs) and neural texture compression (NTC) offer an attractive alternative by encoding correlated material channels jointly into compact continuous functions~\cite{vaidyanathan2023random,zeltner2024realtime}.
-However, evaluating neural materials poses a subtle physical challenge that standard image compression studies overlook.
-Unlike RGB photographs displayed directly on screen, decoded PBR maps pass through the strongly nonlinear Cook-Torrance GGX microfacet operator~\cite{cook1982reflectance,walter2007microfacet}.
-On smooth metals where squared roughness $\alpha = r^2$ approaches $1.6 \times 10^{-3}$, sub-degree normal perturbations or minor roughness bias shift the normal distribution lobe by orders of magnitude.
-As Fig.~\ref{fig:teaser} illustrates on a 6.00\,bpp brushed steel plate, hardware \texttt{BCn-Mip} achieves $+3.30$\,dB higher 2D albedo PSNR than \texttt{Multi-Scale Grid}, yet loses on relit perceptual fidelity (\FLIP\ 0.0624 vs.\ 0.0594), while a global \texttt{Fourier-MLP} suffers $2.25\times$ worse relit error despite only a 1.83\,dB albedo gap.
-Deploying neural representations selected by 2D pixel metrics therefore risks severe grazing-angle shading artifacts and unacceptable frame-time regressions in production shaders.
+Implicit neural representations (INRs) and neural texture compression (NTC) address this bottleneck by encoding correlated material channels jointly into compact continuous coordinate functions~\cite{vaidyanathan2023random,zeltner2024realtime}.
+Evaluating neural materials, however, involves a physical nonlinearity absent from standard photograph compression.
+Decoded PBR maps are not viewed directly; instead, they drive the Cook-Torrance GGX microfacet BRDF~\cite{cook1982reflectance,walter2007microfacet}.
+On smooth metals where squared roughness $\alpha = r^2$ approaches $1.6 \times 10^{-3}$, sub-degree normal perturbations shift the specular lobe peak by orders of magnitude.
+Fig.~\ref{fig:teaser} demonstrates this disconnect on a brushed steel plate (m15) at 6.00\,bpp: hardware BCn-Mip scores $+3.30$\,dB higher 2D albedo PSNR than Multi-Scale Grid, yet produces higher grazing-angle crop error (\FLIP\ 0.084 vs.\ 0.070) and worse 8-view relit error (0.0624 vs.\ 0.0594).
+Meanwhile, a global Fourier-MLP trails by just 1.83\,dB in albedo PSNR but degrades relit \FLIP\ by $2.25\times$ (0.1336).
+Selecting neural representations by 2D pixel metrics alone risks severe highlight breakup and frame-time regressions inside real-time shaders.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig1_teaser.pdf}
-\caption{The texture-to-shading fidelity disconnect on \texttt{m15\_metal\_plate} at 6.00\,bpp under grazing illumination ($\theta_v{=}75^\circ$). Although \texttt{BCn-Mip} achieves the highest 2D albedo PSNR (38.85\,dB), \texttt{Multi-Scale Grid} preserves sharper micro-normals and achieves lower 8-view relit \FLIP\ (0.0594 vs.\ 0.0624), while \texttt{Fourier-MLP} collapses to $2.25\times$ worse \FLIP\ (0.1336).}
+\caption{Texture-to-shading fidelity disconnect on material m15 (brushed steel plate) at 6.00\,bpp under grazing illumination ($\theta_v{=}75^\circ$). Middle heatmaps report single-view crop \FLIP, while bottom zero-origin bars report full $1024^2$ 2D albedo PSNR and 8-view mean relit \FLIP. Although BCn-Mip attains the highest albedo PSNR (38.85\,dB), Multi-Scale Grid preserves sharper micro-normals and reduces grazing crop \FLIP\ by 17.4\% (0.070 vs.\ 0.084), whereas Fourier-MLP suffers $2.25\times$ higher 8-view relit error (0.1336).}
 \label{fig:teaser}
 \end{figure}
 
-This mismatch reflects a persistent knowledge gap between two research communities.
-In machine learning, INR studies compare global spectral MLPs~\cite{tancik2020fourier,sitzmann2020implicit}, wavelet or radial basis models~\cite{saragadam2023wire,park1991universal}, Kolmogorov--Arnold Networks (KANs)~\cite{liu2025kan}, and multi-resolution grids~\cite{muller2022instant} primarily on 2D image MSE/PSNR or structural similarity (SSIM)~\cite{wang2004image} without physical relighting or inline shader execution.
-Conversely, real-time graphics systems such as NTC~\cite{vaidyanathan2023random}, NeuMIP~\cite{kuznetsov2021neumip}, and Real-Time Neural Appearance Models (NAM)~\cite{zeltner2024realtime} optimize a single grid-plus-MLP architecture for production ray tracing or path tracing, leaving open how diverse ML inductive biases behave under identical disk bitrates and modern hardware tensor-shader primitives.
+This disconnect persists because two research communities study separate halves of the problem.
+In machine learning, coordinate networks---spanning global spectral MLPs~\cite{tancik2020fourier,sitzmann2020implicit}, wavelet or radial basis models~\cite{saragadam2023wire,park1991universal}, Kolmogorov--Arnold Networks (KANs)~\cite{liu2025kan}, and multi-resolution grids~\cite{muller2022instant}---are compared predominantly via 2D pixel PSNR or SSIM~\cite{wang2004image}, omitting microfacet relighting and fragment-shader latency.
+In computer graphics, systems such as NTC~\cite{vaidyanathan2023random}, NeuMIP~\cite{kuznetsov2021neumip}, and Real-Time Neural Appearance Models (NAM)~\cite{zeltner2024realtime} engineer a single grid-plus-MLP pipeline for ray or path tracing, leaving open how distinct ML inductive biases compare under equal disk bitrates and modern tensor-shader extensions.
 
-To close this gap, we design \textbf{FACET} (\emph{Fidelity of Appearance, Compression, and Execution on Tensor-shaders}) to answer three explicit research questions:
+To bridge these perspectives, \textbf{FACET} (\emph{Fidelity of Appearance, Compression, and Execution on Tensor-shaders}) addresses three research questions:
 \begin{itemize}
-\item \textbf{RQ1 (Inductive Bias \& Error Propagation):} Under strictly matched total effective bitrates (Iso-bpp), how do reconstruction errors from global spectral, local continuous, and discrete grid ML paradigms propagate through \texttt{FP32} Cook-Torrance GGX shading?
-\item \textbf{RQ2 (Training Objective Alignment):} How much of the texture-to-shading fidelity gap can a balanced physically guided relighting loss close, and which residual failures stem from structural inductive-bias ceilings?
-\item \textbf{RQ3 (Silicon-Level Shader Co-Design):} When deployed inline inside native Vulkan 1.4 fragment shaders on a consumer GPU, how do hardware texture mapping units (TMUs), storage buffer (SSBO) fetches, transcendental operations, and \texttt{VK\_NV\_cooperative\_vector} tensor acceleration reshape the real-world rate--fidelity--latency Pareto frontier?
+\item \textbf{RQ1 (Inductive Bias \& Error Propagation):} At equal total effective bitrates (Iso-bpp), how do reconstruction errors from global spectral, local continuous, and discrete grid ML families propagate through FP32 Cook-Torrance GGX shading?
+\item \textbf{RQ2 (Training Objective Alignment):} How much of the texture-to-shading gap can a balanced physics-guided relighting loss close, and which failures reflect structural inductive-bias ceilings?
+\item \textbf{RQ3 (Hardware-Aware Shader Co-Design):} Inside native Vulkan~1.4 fragment shaders on a consumer GPU, how do hardware texture mapping units (TMUs), shader storage buffer (SSBO) gathers, transcendental math, and \texttt{VK\_NV\_cooperative\_vector} tensor acceleration shape the rate--fidelity--latency Pareto frontier?
 \end{itemize}
 
-This paper makes three main contributions:
+Our main contributions are:
 \begin{enumerate}
-\item \textbf{Empirical Dissection of Texture--Shading Decoupling:} Across 16 stratified materials, six ML paradigms, and two block codecs, we quantitatively demonstrate that 2D albedo PSNR exhibits no statistically significant rank correlation with relit \FLIP\ for seven of eight methods ($p > 0.05$), and categorize the distinct GGX failure modes of each function class.
-\item \textbf{Dual-Stack Iso-bpp Benchmark \& Binary Contract:} We construct an end-to-end single-GPU reproducible benchmark pairing PyTorch STE quantization-aware training with a zero-validation-error C++20 Vulkan 1.4/Slang fragment evaluator linked by a strict 64-byte CRC32 \texttt{.facet} binary format and verified cross-stack numerical parity.
-\item \textbf{Silicon-Verified 3D Pareto Frontier:} We deliver the first systematic cross-paradigm latency audit comparing scalar \texttt{FP16} ALU, hardware \texttt{BCn-Mip} TMU, and \texttt{VK\_NV\_cooperative\_vector} fragment execution, showing that TMU-backed \texttt{Multi-Scale Grid} reaches 0.149--0.178\,ms at 1080p ($13.0\times$--$15.4\times$ faster than scalar \texttt{FP16} and $2.57\times$--$3.04\times$ faster than hashed \texttt{SSBO} lookup) while delivering superior relit fidelity to \texttt{BCn-Mip}.
+\item \textbf{Quantifying the Texture--Shading Disconnect:} Across 16 stratified PBR assets, six neural function families, and two block codecs, we show that 2D albedo PSNR is statistically uncorrelated with relit \FLIP\ for seven of eight methods ($p > 0.05$), and trace each paradigm's failure mode from tangent normals through the GGX operator.
+\item \textbf{Dual-Stack Iso-bpp Benchmark:} We release a single-GPU reproducible pipeline linking PyTorch Straight-Through Estimator (STE) quantization-aware training to a native C++20 Vulkan~1.4/Slang fragment renderer via a compact 64-byte CRC32 \texttt{.facet} binary format with verified cross-stack numerical equivalence.
+\item \textbf{Hardware-Measured Rate--Fidelity--Latency Frontier:} By profiling scalar FP16 ALU, fixed-function BCn-Mip TMUs, and \texttt{VK\_NV\_cooperative\_vector} fragment shaders at 1080p, we show that TMU-backed Multi-Scale Grid decoding reaches 0.149--0.178\,ms---$2.57\times$--$3.04\times$ faster than prime-hashed SSBO lookup---while surpassing BCn-Mip in relit quality.
 \end{enumerate}
 
 \section{Related Work}
 \label{sec:related}
 
 \subsection{Hardware Texture Block Compression and Normal Filtering}
-Real-time graphics hardware relies on fixed-footprint block codecs to enable $O(1)$ random-access decoding inside texture mapping units.
-Desktop GPUs standardize on Direct3D BCn formats~\cite{microsoft2024bcn}: BC7 encodes sRGB albedo at 8\,bpp, BC5 compresses two-channel tangent normals at 8\,bpp, and BC4 encodes single-channel roughness or metallic maps at 4\,bpp, totaling 24\,bpp at native resolution.
-Mobile architectures adopt Adaptive Scalable Texture Compression (ASTC)~\cite{nystad2012adaptive} or ETC/iPACKMAN~\cite{strom2005ipackman}, allowing flexible block dimensions from $4{\times}4$ to $12{\times}12$, though discrete desktop GPUs omit hardware ASTC decoders.
-Because BCn compresses each texture independently without exploiting cross-channel correlation, hitting 6.00\,bpp or 1.50\,bpp forces power-of-two spatial downsampling.
-Prior shading antialiasing work such as LEAN mapping~\cite{olano2010lean} and normal distribution filtering~\cite{kaplanyan2016filtering} proved that linear filtering of normal maps alters effective microfacet variance and distorts specular highlights.
-FACET complements these filtering studies by measuring how block truncation and spatial mip reduction compare against learned cross-channel neural decoders at matched storage budgets.
+Graphics GPUs achieve $O(1)$ random-access texture fetches through fixed-footprint block codecs wired directly into TMU silicon.
+On desktop architectures, Direct3D BCn~\cite{microsoft2024bcn} pairs BC7 for sRGB albedo (8\,bpp), BC5 for two-channel tangent normals (8\,bpp), and two BC4 streams for roughness and metallic maps (4\,bpp each), totaling 24\,bpp at native resolution.
+Mobile GPUs instead implement ASTC~\cite{nystad2012adaptive} or ETC/iPACKMAN~\cite{strom2005ipackman} with variable block footprints from $4{\times}4$ down to $12{\times}12$, a hardware block absent from discrete desktop GPUs.
+Independent channel coding leaves cross-channel redundancy untouched.
+Consequently, hitting 6.00 or 1.50\,bpp with BCn forces power-of-two spatial mip downsampling.
+Classic antialiasing work---including LEAN mapping~\cite{olano2010lean} and normal distribution filtering~\cite{kaplanyan2016filtering}---showed that averaging normals linearly alters microfacet slope variance and broadens or fractures specular lobes.
+FACET extends this physical lens to learned representations, testing whether joint cross-channel decoders preserve micro-normal structure better than spatial downsampling at equal byte budgets.
 
 \subsection{ML Function Approximation and Implicit Neural Representations}
-Fitting a 2D PBR material is a multi-output coordinate regression problem governed by the inductive bias of the chosen function family.
-Standard coordinate MLPs suffer from spectral bias, converging rapidly on low-frequency color trends while neglecting sharp spatial edges~\cite{rahaman2019spectral}.
-Random Fourier feature encodings~\cite{tancik2020fourier,mildenhall2020nerf} and sinusoidal SIREN layers~\cite{sitzmann2020implicit} mitigate spectral bias via global frequency bases, while complex Gabor wavelets in WIRE~\cite{saragadam2023wire} localize oscillations in space-frequency.
-However, all global coordinate networks couple storage capacity to compute: increasing parameter count scales per-pixel multiply-accumulate operations (MACs) quadratically in hidden width.
+Reconstructing a multi-channel PBR asset from $(u, v)$ coordinates is a low-dimensional regression task shaped by architectural inductive bias.
+Plain coordinate MLPs exhibit spectral bias toward low spatial frequencies~\cite{rahaman2019spectral}.
+Positional Fourier encodings~\cite{tancik2020fourier,mildenhall2020nerf} and periodic SIREN activations~\cite{sitzmann2020implicit} unlock higher frequencies globally, while Gabor wavelets in WIRE~\cite{saragadam2023wire} localize frequency support.
+Yet every global MLP ties storage capacity directly to per-pixel inference cost: scaling parameters to capture fine detail expands hidden width and inflates fragment multiply-accumulate operations (MACs) quadratically.
 
-Local continuous approximators avoid global coupling.
-Radial basis function (RBF) networks~\cite{park1991universal} and Nadaraya--Watson kernel regression~\cite{nadaraya1964estimating} evaluate localized Gaussian kernels with bounded spatial support.
-Kolmogorov--Arnold Networks (KANs)~\cite{liu2025kan} replace fixed linear matrix weights with learnable univariate B-spline activations on network edges, offering high parameter efficiency on low-dimensional smooth functions but introducing irregular knot indexing.
-Finally, hybrid explicit--implicit representations decouple storage from inference cost by placing learned latent features inside spatial hierarchies, including octree LODs (NGLOD)~\cite{takikawa2021nglod}, adaptive quadtrees (ACORN)~\cite{martel2021acorn}, and multi-resolution hash tables (Instant-NGP)~\cite{muller2022instant}.
-Despite rich literature in ML, these six families have rarely been compared at strictly equal serialized disk bytes on physically shaded microfacet surfaces, nor benchmarked for inline fragment-shader latency.
+Local continuous approximators break global coupling.
+Radial basis function (RBF) networks~\cite{park1991universal} and Nadaraya--Watson kernel estimators~\cite{nadaraya1964estimating} blend nearby Gaussian basis functions in constant time.
+Kolmogorov--Arnold Networks (KANs)~\cite{liu2025kan} replace dense linear weights with learnable univariate B-spline edge functions; they fit smooth analytical surfaces compactly, but require data-dependent knot lookups per edge.
+Hybrid explicit--implicit grids decouple storage from compute most aggressively by storing quantized feature vectors in spatial data structures---octrees in NGLOD~\cite{takikawa2021nglod}, quadtrees in ACORN~\cite{martel2021acorn}, or multi-resolution prime hash tables in Instant-NGP~\cite{muller2022instant}---before a tiny MLP decoder.
+Prior ML benchmarks have not evaluated these six families at matched serialized byte budgets under microfacet relighting and native shader timing.
 
 \subsection{Real-Time Neural Materials and Tensor-Shader Co-Design}
-Graphics researchers have pioneered neural compression specifically for appearance data.
-Rainer et al.~\cite{rainer2019neural,rainer2020unified} compressed Bidirectional Texture Functions (BTFs) with texel-wise autoencoders and unified latent decoders, while NeuMIP~\cite{kuznetsov2021neumip} introduced multi-scale neural texture pyramids for level-of-detail parallax and appearance filtering.
-Vaidyanathan et al.~\cite{vaidyanathan2023random} demonstrated Random-Access Neural Texture Compression (NTC), jointly encoding multi-channel PBR mipmaps into quantized latent grids decoded by a tiny MLP, outperforming BCn and image codecs at low bitrates.
-Zeltner et al.~\cite{zeltner2024realtime} extended this paradigm to Real-Time Neural Appearance Models (NAM) with learned shading frames and importance sampling inside real-time path tracers.
+Neural appearance compression in graphics began with Bidirectional Texture Function (BTF) autoencoders~\cite{rainer2019neural,rainer2020unified} and multi-scale neural pyramids in NeuMIP~\cite{kuznetsov2021neumip}.
+Vaidyanathan et al.~\cite{vaidyanathan2023random} introduced NTC, compressing correlated PBR channels and mip chains into quantized feature grids decoded by a small MLP.
+Zeltner et al.~\cite{zeltner2024realtime} generalized neural materials to complex layered appearances in NAM for real-time path tracing.
 
-Concurrently, modern shading languages such as Slang~\cite{he2018slang} and hardware extensions led by \texttt{VK\_NV\_cooperative\_vector}~\cite{khronos2024vulkan} have brought per-invocation Tensor Core matrix-vector products directly into SIMT fragment and ray-tracing shaders.
-Whereas NTC and NAM establish the feasibility of a single grid-MLP design, FACET isolates the underlying machine learning and hardware design axes: comparing six ML paradigms on identical bitrates, contrasting texture-domain vs.\ physics-guided losses, and directly measuring \texttt{VkImage} TMU versus \texttt{SSBO} hashed memory access under both scalar \texttt{FP16} and hardware \texttt{CoopVec} execution.
+At the hardware interface, modular shading languages such as Slang~\cite{he2018slang} and Vulkan's \texttt{VK\_NV\_cooperative\_vector} extension~\cite{khronos2024vulkan} now expose per-thread Tensor Core matrix-vector products inside standard fragment shaders.
+While NTC and NAM validate a single grid-MLP blueprint, FACET systematically varies the function family, training loss, and GPU memory path (VkImage TMU vs.\ SSBO hashing) to explain \emph{why} specific co-design choices succeed or stall on modern GPUs.
 
 \section{The FACET Benchmark}
 \label{sec:benchmark}
 
-A credible benchmark requires five explicit pillars: task formulation, stratified data, domain-faithful metrics, controlled protocols, and strong baselines.
-Fig.~\ref{fig:arch} summarizes the decoupled dual-stack architecture connecting offline PyTorch optimization (\texttt{py\_facet}) to native C++20 Vulkan 1.4/Slang fragment execution (\texttt{vk\_facet}).
+Fig.~\ref{fig:arch} overviews the \textbf{FACET} pipeline, which decouples offline PyTorch optimization (\texttt{py\_facet}) from native C++20 Vulkan~1.4/Slang fragment evaluation (\texttt{vk\_facet}) across standardized tasks, stratified materials, shading metrics, fixed byte budgets, and hardware codec anchors.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig2_arch.pdf}
-\caption{FACET dual-stack architecture. Six ML paradigms are budget-balanced to exact Iso-bpp tiers, trained with AMP + STE quantization-aware fine-tuning, and serialized into a 64-byte CRC32 \texttt{.facet} contract. Native Vulkan 1.4/Slang fragment shaders execute three silicon paths (\texttt{VkImage} TMU + \texttt{VK\_NV\_cooperative\_vector}, \texttt{SSBO} scalar \texttt{FP16}, and hardware \texttt{BCn-Mip} TMU) behind a mandatory \texttt{FP16}$\to$\texttt{FP32} precision barrier prior to Cook-Torrance GGX shading.}
+\caption{FACET dual-stack benchmark architecture. Six neural function families are balanced to matched Iso-bpp tiers, trained with AMP and STE quantization-aware fine-tuning, and exported into a 64-byte CRC32 \texttt{.facet} binary contract. Native Vulkan~1.4/Slang fragment shaders evaluate three hardware execution paths (VkImage TMU + \texttt{VK\_NV\_cooperative\_vector}, SSBO scalar FP16, and fixed-function BCn-Mip TMU) separated from Cook-Torrance GGX shading by an FP16$\to$FP32 precision barrier.}
 \label{fig:arch}
 \end{figure*}
 
 \subsection{Task, Precision Isolation, and Analytic Shading Operator}
-Given normalized 2D coordinates $(u, v) \in [0, 1]^2$, each representation reconstructs seven physical PBR channels at $1024 \times 1024$ resolution: linear RGB albedo $\mathbf{a}_{\mathrm{lin}} \in [0, 1]^3$, OpenGL $+Y$ tangent-space normal components $\mathbf{n}_{xy} \in [-1, 1]^2$, perceptual roughness $r \in [0, 1]$, and metallic factor $m \in [0, 1]$.
-During decoding, latent grids use \texttt{UINT8} asymmetric quantization and neural weights execute in \texttt{FP16}.
-Immediately after decoding, all seven channels are promoted to \texttt{FP32} across an explicit precision barrier.
-This isolation prevents \texttt{FP16} underflow of $\alpha^2 = \max(r^2, 0.04^2)^2 = 2.56 \times 10^{-6}$ and \texttt{FP16} overflow of the GGX normal distribution peak $D_{\mathrm{GGX}}(1) \approx 1.24 \times 10^5$ on smooth metals.
+Given normalized coordinates $(u, v) \in [0, 1]^2$, a representation predicts seven physical PBR channels on a $1024 \times 1024$ grid: linear RGB albedo $\mathbf{a}_{\mathrm{lin}} \in [0, 1]^3$, OpenGL $+Y$ tangent-space normal components $(n_x, n_y) \in [-1, 1]^2$, perceptual roughness $r \in [0, 1]$, and metallic factor $m \in [0, 1]$.
+Latent grids are stored in asymmetric UINT8 format and decoder weights execute in FP16.
+Immediately upon decoding, all seven channels cross an FP16$\to$FP32 precision barrier before any geometric or BRDF math.
+Without this promotion, smooth metals ($r \ge 0.04$) suffer FP16 underflow in $\alpha^2 = \max(r^2, 0.04^2)^2 = 2.56 \times 10^{-6}$ and FP16 overflow near the GGX normal distribution peak $D_{\mathrm{GGX}}(1) \approx 1.24 \times 10^5$.
 
-Reconstructing the unit normal $\hat{\mathbf{n}} = \mathrm{normalize}(n_x, n_y, \sqrt{\max(0, 1 - n_x^2 - n_y^2)})$ in \texttt{FP32}, the outgoing radiance $L_o$ for parallel unit view $\mathbf{v}$, light $\mathbf{l}$, half-vector $\mathbf{h} = \mathrm{normalize}(\mathbf{v}+\mathbf{l})$, and white irradiance $E$ follows the energy-conserving Cook-Torrance GGX model~\cite{cook1982reflectance,walter2007microfacet,heitz2014understanding,schlick1994inexpensive}, followed by closed-form Reinhard tonemapping~\cite{reinhard2002photographic} and IEC 61966-2-1 sRGB encoding:
+After reconstructing $n_z = \sqrt{\max(0, 1 - n_x^2 - n_y^2)}$ and the unit surface normal $\mathbf{n} = \mathrm{normalize}(n_x, n_y, n_z)$ in FP32, the outgoing radiance $L_o$ under directional view $\mathbf{v}$, light $\mathbf{l}$, half-vector $\mathbf{h} = \mathrm{normalize}(\mathbf{v}+\mathbf{l})$, and white irradiance $E$ follows the energy-conserving Cook-Torrance GGX model~\cite{cook1982reflectance,walter2007microfacet,heitz2014understanding,schlick1994inexpensive}, followed by Reinhard tonemapping~\cite{reinhard2002photographic} and IEC 61966-2-1 sRGB encoding:
 \begin{equation}
 \label{eq:ggx}
 \begin{aligned}
 L_o &= \Bigl[(1 - m)(1 - F)\frac{\mathbf{a}_{\mathrm{lin}}}{\pi} \\
-    &\quad + D_{\mathrm{GGX}}(\hat{\mathbf{n}}{\cdot}\mathbf{h})\,V_{\mathrm{Smith}}\,F\Bigr]\,E\,(\hat{\mathbf{n}}{\cdot}\mathbf{l})_+, \\
+    &\quad + D_{\mathrm{GGX}}(\mathbf{n}{\cdot}\mathbf{h})\,V_{\mathrm{Smith}}\,F\Bigr]\,E\,(\mathbf{n}{\cdot}\mathbf{l})_+, \\
 I_{\mathrm{sRGB}} &= \mathrm{OETF}_{\mathrm{sRGB}}\!\left(\frac{L_o}{1 + L_o}\right),
 \end{aligned}
 \end{equation}
-where $F = F_0 + (1 - F_0)(1 - \mathbf{v}{\cdot}\mathbf{h})^5$ with $F_0 = 0.04(1 - m) + m\,\mathbf{a}_{\mathrm{lin}}$, and $V_{\mathrm{Smith}} = G_2 / [4(\hat{\mathbf{n}}{\cdot}\mathbf{v})(\hat{\mathbf{n}}{\cdot}\mathbf{l})]$ is the height-correlated Smith visibility term.
+where $F = F_0 + (1 - F_0)(1 - \mathbf{v}{\cdot}\mathbf{h})^5$ with base reflectivity $F_0 = 0.04(1 - m) + m\,\mathbf{a}_{\mathrm{lin}}$, and $V_{\mathrm{Smith}} = G_2 / [4(\mathbf{n}{\cdot}\mathbf{v})(\mathbf{n}{\cdot}\mathbf{l})]$ denotes height-correlated Smith masking-shadowing.
 
 \subsection{Stratified 4$\times$4 Material Dataset and Asset Calibration}
-We curate 16 public-domain CC0 PBR materials from Poly Haven~\cite{polyhaven2024assets}, normalized to $1024^2$ seamless resolution and stratified into four micro-surface categories (four assets each):
+We curate 16 public-domain CC0 PBR materials from Poly Haven~\cite{polyhaven2024assets} at $1024^2$ seamless resolution, balanced across four micro-surface categories (four materials per group):
 \begin{enumerate}
-\item \textbf{Low-Roughness Metal (\texttt{m01}--\texttt{m04}):} Smooth and brushed metallic sheets ($\bar{m} \ge 0.90$, $r \in [0.08, 0.35]$) that maximize GGX lobe sharpness. While \texttt{m01\_blue\_metal\_plate} retains 100\% native roughness, three originally matte industrial scans (\texttt{m02}--\texttt{m04}) undergo a documented affine quantile calibration (\texttt{affine\_p01\_p99}) into $[0.08, 0.35]$ that preserves authentic micro-scratch variance while stressing sharp specular highlights.
-\item \textbf{High-Frequency Hard Surface (\texttt{m05}--\texttt{m08}):} Carved stone and brick pavers with steep normal discontinuities.
-\item \textbf{Periodic Woven Fabric (\texttt{m09}--\texttt{m12}):} Dense repeating twill and jersey weaves vulnerable to aliasing and hash collisions.
-\item \textbf{Sharp-Edge Mixed Surface (\texttt{m13}--\texttt{m16}):} Three rusted or painted metal--dielectric boundaries with spatially varying metallic masks plus one glazed tile with matte grout steps.
+\item \textbf{Low-Roughness Metal (m01--m04):} Smooth and brushed metal plates ($\bar{m} \ge 0.90$, $r \in [0.08, 0.35]$) that produce narrow GGX specular lobes. Asset m01 (blue metal plate) retains its native roughness map, whereas three originally matte industrial scans (m02--m04) undergo an affine [1st, 99th]-percentile roughness remapping into $[0.08, 0.35]$ that preserves authentic micro-scratch contrast under sharp reflections.
+\item \textbf{High-Frequency Hard Surface (m05--m08):} Brick pavers and fractured stone masonry with steep normal steps.
+\item \textbf{Periodic Woven Fabric (m09--m12):} Fine repeating twill and knit weaves prone to moir\'e aliasing and hash collisions.
+\item \textbf{Sharp-Edge Mixed Surface (m13--m16):} Three rusted or painted metal--dielectric assets with sharp metallic masks plus one glazed ceramic tile with matte grout seams.
 \end{enumerate}
-All assets enforce OpenGL $+Y$ normals (automatically flipping DirectX $-Y$ sources and verifying zero inverted bumps via directional sphere shading) and apply \texttt{force\_dielectric} ($m{=}0$) cleansing on pure dielectric groups to eliminate spurious scan noise.
-Two CC0 equirectangular HDRIs are isolated strictly under \texttt{showcase/} for qualitative sphere rendering (Fig.~\ref{fig:qualitative}) and never enter quantitative CSV metrics.
-
-\subsection{Strict Iso-bpp Accounting and Six ML + Two Codec Baselines}
-To ensure fair cross-paradigm comparisons, every neural representation is serialized into a flat little-endian \texttt{.facet} binary containing a 64-byte header (\texttt{FCT1} magic, metadata/grid/decoder 16-byte aligned offsets, and IEEE 802.3 CRC32).
-Total effective bitrate accounts for every byte stored on disk at $1024^2$ resolution ($1.00\,\text{bpp} \equiv 128\,\text{KiB}$):
-\begin{equation}
-\label{eq:isobpp}
-\mathrm{bpp}_{\mathrm{total}} = \frac{8 \times \left(B_{\mathrm{header}} + B_{\mathrm{meta}} + B_{\mathrm{grid/centers}} + B_{\mathrm{decoder}}\right)}{1024 \times 1024}.
-\end{equation}
-An automated budget solver balances architectural hyperparameters across three target tiers---1.50\,bpp (192\,KiB), 6.00\,bpp (768\,KiB), and 12.00\,bpp (1,536\,KiB)---keeping relative disk-size error within $\pm 1.0\%$ (measured maximum $0.66\%$; Table~\ref{tab:budget}).
+All normal maps conform to the OpenGL $+Y$ convention (converting DirectX $-Y$ sources and checking directional sphere renders against inverted relief), and pure dielectric categories enforce zero metallicity ($m{=}0$) to suppress scanner noise.
+Two CC0 equirectangular HDRIs are reserved exclusively for qualitative sphere previews (Fig.~\ref{fig:qualitative}) and excluded from quantitative benchmarks.
 
 \input{tables/table1_budget}
 
-We evaluate six neural paradigms alongside two hardware codec anchors:
+\subsection{Iso-bpp Accounting and Six ML + Two Codec Baselines}
+Every trained neural model serializes into a self-contained little-endian \texttt{.facet} file beginning with a 64-byte header (\texttt{FCT1} magic, 16-byte aligned section offsets, and IEEE 802.3 CRC32).
+Total effective bitrate counts every serialized byte on disk at $1024^2$ resolution ($1.00\,\text{bpp} \equiv 128\,\text{KiB}$):
+\begin{equation}
+\label{eq:isobpp}
+\mathrm{bpp}_{\mathrm{total}} = \frac{8 \times \left(B_{\mathrm{header}} + B_{\mathrm{meta}} + B_{\mathrm{grid}} + B_{\mathrm{decoder}}\right)}{1024 \times 1024},
+\end{equation}
+where $B_{\mathrm{grid}}$ denotes quantized feature grids or RBF kernel tables.
+An automated budget solver tunes hyperparameters across 1.50\,bpp (192\,KiB), 6.00\,bpp (768\,KiB), and 12.00\,bpp (1{,}536\,KiB) so every configuration lands within $\pm 1.0\%$ of target disk size (maximum deviation $0.66\%$; Table~\ref{tab:budget}).
+
+We compare six neural function families against two hardware block compression baselines:
 \begin{itemize}
-\item \textbf{Global Spectral MLPs:} \texttt{Fourier-MLP} ($L{=}10$ dyadic sin/cos frequencies + 4-layer GELU MLP, \texttt{FP16})~\cite{tancik2020fourier} and \texttt{SIREN} ($\omega_0{=}30$, 4-layer sinusoidal MLP, \texttt{FP16})~\cite{sitzmann2020implicit}.
-\item \textbf{Local Continuous Approximators ($O(1)$):} \texttt{Local 2D-RBF} stores one isotropic Gaussian kernel per cell on a $G{\times}G$ grid (20\,B/cell in \texttt{FP16}: offset, log-precision $\log\gamma$, and 7 values) and evaluates a $3{\times}3$ Nadaraya--Watson blend (exactly 9 \texttt{exp()} calls, zero matrix multiplies)~\cite{nadaraya1964estimating}. \texttt{Grid-KAN} pairs a single-scale $G{\times}G{\times}12$ \texttt{UINT8} feature grid with a 2-layer univariate cubic B-spline KAN decoder ($12{\to}12{\to}7$, 8 knots/edge + SiLU residual)~\cite{liu2025kan}.
-\item \textbf{Discrete Local Grids + Tiny MLP ($O(1)$):} \texttt{Multi-Scale Grid} deploys a collision-free 4-level \texttt{UINT8} pyramid ($\ge 95\%$ of disk bytes) mapped to Vulkan \texttt{VkImage} (\texttt{R8G8B8A8\_UNORM}) hardware TMU bilinear sampling plus a 2-hidden-layer \texttt{FP16} Tiny MLP ($W{=}32$ default; $W{\in}\{16,64\}$ ablated). As a P1 same-family collision control, \texttt{HashGrid} matches total disk bytes and MLP width using an 8-level prime-hashed \texttt{UINT8} table~\cite{muller2022instant} fetched via 4-tap manual bilinear interpolation from \texttt{SSBO}.
-\item \textbf{Hardware Block Codecs:} Desktop \texttt{BCn-Mip} encodes BC7 (albedo, forced \texttt{VK\_FORMAT\_BC7\_SRGB\_BLOCK}), BC5 (normal), and $2{\times}$BC4 (roughness/metallic) using Compressonator (\texttt{-Quality 1.0}) with linear-space Lanczos-3 downsampling and normal re-normalization across power-of-two mip tiers $256^2$ (1.50\,bpp), $512^2$ (6.00\,bpp), and $1024^2$ (24.00\,bpp); 12.00\,bpp is honestly left blank (\texttt{---}). Mobile \texttt{ASTC-Var} uses ARM \texttt{astcenc -thorough} with sRGB (\texttt{-cs}), angular normal (\texttt{-cl -normal}), and two-channel masked RG (\texttt{-cl -cw 1 1 0 0}) flags across $12{\times}12$ (2.67\,bpp) to $4{\times}4$ (24.00\,bpp) as an offline quality-only reference because desktop RTX 4060 lacks hardware ASTC decoding.
+\item \textbf{Global Spectral MLPs:} Fourier-MLP ($L{=}10$ dyadic sin/cos frequencies feeding a 4-hidden-layer ReLU MLP in FP16)~\cite{tancik2020fourier} and SIREN ($\omega_0{=}30$, 4-hidden-layer sinusoidal MLP in FP16)~\cite{sitzmann2020implicit}.
+\item \textbf{Local Continuous Approximators ($O(1)$):} Local 2D-RBF places one isotropic Gaussian kernel per cell on a $G{\times}G$ grid (20\,B/cell in FP16: sub-cell center offset, log-precision $\log\gamma$, and 7 payload channels) and evaluates a $3{\times}3$ Nadaraya--Watson blend using nine exponential evaluations and zero matrix multiplies~\cite{nadaraya1964estimating}. Grid-KAN pairs a single-scale $G{\times}G{\times}12$ UINT8 feature grid with a 2-layer univariate cubic B-spline KAN decoder ($12{\to}12{\to}7$, 8 knots/edge plus SiLU residual)~\cite{liu2025kan}.
+\item \textbf{Discrete Local Grids + Tiny MLP ($O(1)$):} Multi-Scale Grid allocates $\ge 95\%$ of disk bytes to a collision-free 4-level UINT8 pyramid sampled via hardware \texttt{VkImage} (\texttt{R8G8B8A8\_UNORM}) TMU bilinear filtering, followed by a 2-hidden-layer FP16 Tiny MLP ($W{=}32$ default; $W{\in}\{16,64\}$ ablated). As a same-family collision control, HashGrid matches total serialized bytes and decoder width using an 8-level prime-hashed UINT8 table~\cite{muller2022instant} sampled via 4-tap manual bilinear interpolation from an \texttt{SSBO}.
+\item \textbf{Hardware Block Codecs:} Desktop BCn-Mip encodes BC7 sRGB albedo (\texttt{VK\_FORMAT\_\allowbreak BC7\_\allowbreak SRGB\_BLOCK}), BC5 normals, and $2{\times}$BC4 roughness/metallic textures via Compressonator (\texttt{-Quality 1.0}) with linear-space Lanczos-3 downsampling and normal re-normalization at $256^2$ (1.50\,bpp), $512^2$ (6.00\,bpp), and $1024^2$ (24.00\,bpp); 12.00\,bpp is omitted (---) because power-of-two mipmaps cannot realize intermediate rates. Mobile ASTC-Var runs ARM \texttt{astcenc} (\texttt{-thorough}) with sRGB, angular normal, and dual-channel RG flags across $12{\times}12$ (2.67\,bpp) to $4{\times}4$ (24.00\,bpp) as an offline quality reference.
 \end{itemize}
 
-\subsection{Three-Dimensional Metrics, Training Protocol, and Dual-Stack Parity}
-We evaluate all methods across three axes:
-(i) \textbf{Texture Domain:} sRGB albedo PSNR, OpenGL tangent normal mean and P99 angular error ($^\circ$), roughness MAE, and metallic MAE;
-(ii) \textbf{Shading Domain:} mean across eight fixed analytic views on a 1:1 orthographic texel plane (eliminating rasterization and Monte Carlo variance), spanning front ($\theta_v{=}15^\circ$), mid-angle ($45^\circ$), and grazing stress views ($70^\circ$--$80^\circ$), scored via Relit PSNR (sRGB), NVIDIA \texttt{LDR-\FLIP} (67\,PPD)~\cite{andersson2020flip}, LPIPS (AlexNet v0.1)~\cite{zhang2018unreasonable}, and Top-10\% pure specular-lobe luminance mask RMSE;
-(iii) \textbf{Efficiency Domain:} wall-clock training time, theoretical per-texel MACs and runtime memory bytes (\texttt{BCn-Mip} = 4 textures $\times$ 4-tap = 12.0\,B/tx), and 1080p native Vulkan pass latency.
+\subsection{Evaluation Protocol, Training, and Dual-Stack Parity}
+\input{tables/table2_main}
+Performance is scored along three complementary axes.
+In the \textbf{texture domain}, we report sRGB albedo PSNR, OpenGL tangent normal mean and P99 angular error ($^\circ$), roughness MAE, and metallic MAE.
+In the \textbf{shading domain}, each decoded asset is relit across eight fixed directional views on a 1:1 orthographic plane---spanning near-normal ($\theta_v{=}15^\circ$), mid-angle ($45^\circ$), and grazing ($70^\circ$--$80^\circ$) incidence---and evaluated with Relit PSNR (sRGB), NVIDIA LDR-\FLIP\ (67\,PPD)~\cite{andersson2020flip}, LPIPS (AlexNet v0.1)~\cite{zhang2018unreasonable}, and Top-10\% pure specular-lobe RMSE.
+In the \textbf{efficiency domain}, we record encoding time, per-texel MACs and runtime memory traffic (BCn-Mip = 4 maps $\times$ 4-tap = 12.0\,B/tx), and 1080p Vulkan fragment pass latency.
 
-Every neural run executes 5,000 AdamW~\cite{loshchilov2019decoupled} steps (batch 65,536 random continuous UV samples, cosine decay, seed 42): 4,000 steps in AMP followed by 1,000 steps (20\%) of Straight-Through Estimator (STE)~\cite{bengio2013estimating} quantization-aware fine-tuning simulating \texttt{UINT8} grids and \texttt{FP16} weights.
-Across all 320 trained runs (240 P0 + 48 P1 main matrix, 24 ablation, 8 width ablation), STE limits export Relit PSNR drop to $\le 0.095$\,dB while keeping peak VRAM $\le 1.35$\,GiB.
+All neural models train for 5{,}000 AdamW~\cite{loshchilov2019decoupled} steps (batch size 65{,}536 continuous UV samples, cosine schedule, seed 42): 4{,}000 mixed-precision steps followed by 1{,}000 steps of STE~\cite{bengio2013estimating} quantization-aware fine-tuning simulating UINT8 grids and FP16 weights.
+Across all 320 training runs (288 main-matrix runs, 24 loss ablations, and 8 width ablations), STE limits post-export Relit PSNR loss to $\le 0.095$\,dB with peak VRAM $\le 1.35$\,GiB.
 
-In \texttt{vk\_facet}, all models run inside headless Graphics Pipelines using a 3-vertex Fullscreen Triangle Fragment Shader to reflect real-world G-Buffer/Forward shading microarchitecture.
-For \texttt{Multi-Scale Grid} and \texttt{HashGrid}, \texttt{VK\_NV\_cooperative\_vector} converts row-major \texttt{FP16} weights into driver-optimal layouts via \texttt{vkCmdConvertCooperativeVectorMatrixNV}, zero-padding the 7-channel output layer at runtime to 8 rows (natively supported on Ada Lovelace) for only $+114$--$178$\,B extra device VRAM and zero disk Iso-bpp inflation.
-Hardware pass time is measured on AC power via \texttt{vkCmdWriteTimestamp2} with explicit \texttt{vkCmdPipelineBarrier2} fences over 500 samples after steady-boost warmup (3,000 frames for sub-0.6\,ms kernels; 200 frames for mid-weight kernels; tiled horizontal scissor strips for multi-second global MLPs to prevent Windows WDDM TDR), interleaved across three randomized rounds with 1.5\,s cooldowns.
-All 31 benchmarked configurations lock uniformly to 2470--2550\,MHz with 3-round P50 coefficient of variation $\mathrm{CV} \le 1.26\%$.
+In \texttt{vk\_facet}, every decoder executes inside a headless graphics pipeline driven by a 3-vertex fullscreen triangle fragment shader, mirroring deferred G-buffer and forward shading passes.
+For Multi-Scale Grid and HashGrid, \texttt{VK\_NV\_cooperative\_vector} packs row-major FP16 weights into hardware layouts via \texttt{vkCmdConvert\-CooperativeVector\-MatrixNV}, zero-padding the 7-channel output matrix in device memory to 8 rows for $+114$--$178$\,B of runtime VRAM without changing serialized file size.
+GPU pass latency is measured on AC power via \texttt{vkCmdWrite\-Timestamp2} bracketed by \texttt{vkCmdPipeline\-Barrier2} fences over 500 timed frames following steady-boost warmup (3{,}000 frames for sub-0.6\,ms shaders, 200 frames for mid-weight shaders, and tiled scissor strips for multi-second global MLPs to avoid Windows WDDM TDR), interleaved across three randomized rounds with 1.5\,s cooldowns.
+All 31 configurations sustain 2470--2550\,MHz boost clocks with 3-round P50 $\mathrm{CV} \le 1.26\%$.
 
-Table~\ref{tab:parity} (Section~\ref{sec:rq3}) verifies exact cross-stack equivalence on \texttt{m01} at 6.00\,bpp with zero Vulkan Validation Layer errors.
-All \texttt{SSBO} models, hardware-isolated \texttt{BCn-Mip}, and same-hardware \texttt{CoopVec} vs.\ scalar checks satisfy $\text{L2 MAE} < 5{\times}10^{-4}$ and $\text{L2 P99.9} < 2{\times}10^{-3}$.
-Cross-stack \texttt{VkImage} TMU paths exhibit a well-understood $1.6\times 10^{-3}$--$3.1\times 10^{-3}$ P99.9 tail relative to PyTorch \texttt{FP32} \texttt{grid\_sample} caused by hardware 8-bit sub-texel fixed-point bilinear interpolation (\texttt{subTexelPrecisionBits=8}), while maintaining $\text{L2 MAE} \le 2.21\times 10^{-4}$.
+Cross-stack numerical checks on material m01 at 6.00\,bpp (Table~\ref{tab:parity}, verified under Khronos validation layers) confirm $\text{L2 MAE} < 5{\times}10^{-4}$ and $\text{L2 P99.9} < 2{\times}10^{-3}$ across all SSBO decoders, hardware-isolated BCn-Mip, and same-GPU Cooperative Vector vs.\ scalar comparisons.
+Cross-stack VkImage TMU paths show an expected $1.6\times 10^{-3}$--$3.1\times 10^{-3}$ P99.9 tail relative to PyTorch FP32 \texttt{grid\_sample} due to 8-bit fixed-point sub-texel bilinear weights (\texttt{subTexel\-PrecisionBits=8}), while maintaining $\text{L2 MAE} \le 2.21\times 10^{-4}$.
 
 \section{Experimental Results and Analysis}
 \label{sec:results}
@@ -200,50 +203,57 @@ Cross-stack \texttt{VkImage} TMU paths exhibit a well-understood $1.6\times 10^{
 \subsection{RQ1: Inductive Biases and Nonlinear GGX Error Propagation}
 \label{sec:rq1}
 
-Table~\ref{tab:main_results} reports full 16-material averages under standardized \texttt{Isotropic Texture MSE} supervision, while Fig.~\ref{fig:qualitative} and Fig.~\ref{fig:categories} break down qualitative reconstructions and per-category failures at 6.00\,bpp.
-
-\input{tables/table2_main}
+Table~\ref{tab:main_results} summarizes 16-material averages under Isotropic Texture MSE training, while Fig.~\ref{fig:qualitative} compares relit reconstructions across all four material categories at 6.00\,bpp.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3_qualitative.pdf}
-\caption{Qualitative comparison across all four stratified material categories at 6.00\,bpp. Leftmost column shows isolated \texttt{FR-18} HDRI curved-sphere overviews; remaining columns show $256^2$ analytic relit crops and corresponding NVIDIA \texttt{LDR-\FLIP} error strips annotated with 8-view mean \FLIP\ and normal angular MAE ($^\circ$). \texttt{Multi-Scale Grid} suppresses spectral blur, periodic ringing, and block artifacts across smooth metals, hard masonry, woven denim, and sharp metal--rust boundaries.}
+\caption{Qualitative comparison across the four material categories at 6.00\,bpp. Leftmost column shows isolated HDRI environment-lit sphere previews; remaining columns show $256^2$ analytic relit crops (with m02 rendered under mid-specular illumination to reveal brushed metallic structure on low-diffuse metal) and NVIDIA LDR-\FLIP\ error strips annotated with 8-view mean \FLIP\ and normal angular MAE ($^\circ$). Multi-Scale Grid avoids spectral blur, periodic ringing, and block stepping across all four surface regimes.}
 \label{fig:qualitative}
 \end{figure*}
 
 \textbf{1) Texture PSNR Fails to Predict Relit Fidelity:}
-Fig.~\ref{fig:pareto}(b) plots 2D albedo PSNR against 8-view relit \FLIP\ across all 128 material--method pairs at 6.00\,bpp.
-Computing Spearman rank correlation $\rho(\text{Albedo PSNR}, \text{\FLIP})$ per method across the 16 materials reveals no statistically significant correlation ($p > 0.05$) for \textbf{seven of eight} methods: \texttt{BCn-Mip} ($\rho{=}-0.168, p{=}0.535$), \texttt{Local 2D-RBF} ($\rho{=}-0.197, p{=}0.464$), \texttt{SIREN} ($\rho{=}-0.259, p{=}0.333$), \texttt{Grid-KAN} ($\rho{=}-0.279, p{=}0.295$), \texttt{Fourier-MLP} ($\rho{=}-0.362, p{=}0.169$), \texttt{ASTC-Var} ($\rho{=}-0.456, p{=}0.076$), and \texttt{Multi-Scale Grid} ($\rho{=}-0.459, p{=}0.074$).
-Only P1 \texttt{HashGrid} reaches marginal significance ($\rho{=}-0.529, p{=}0.035$).
-The mechanism is physical: on low-roughness metals (Fig.~\ref{fig:categories}), \texttt{BCn-Mip} scores 33.64\,dB mean albedo PSNR, yet $512^2$ downsampling increases normal error to $1.40^\circ$ and degrades relit \FLIP\ to 0.0934 ($25.55$\,dB relit PSNR).
-At the same 6.00\,bpp budget, \texttt{Multi-Scale Grid} holds metal normal error to $1.07^\circ$ and cuts \FLIP\ by 32.4\% to 0.0631 ($30.22$\,dB).
-
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig4_pareto.pdf}
-\caption{Three-dimensional FACET benchmark synthesis. (a) Rate--distortion curves across 16 materials (\texttt{BCn-Mip} dashed between 6 and 24\,bpp due to power-of-two mip constraints; \texttt{ASTC-Var} offline reference). (b) 2D Albedo PSNR vs.\ 8-view relit \FLIP\ scatter at 6.00\,bpp showing statistical independence for 7/8 methods ($p > 0.05$). (c) 1080p steady-boost Vulkan P50 latency (log axis) vs.\ relit \FLIP\ at 6.00\,bpp, illustrating $13.1\times$ and $5.6\times$ \texttt{VK\_NV\_cooperative\_vector} leaps, the \texttt{VkImage} TMU vs.\ \texttt{SSBO} hash bottleneck inversion, and the 4-material-aligned TinyMLP width Pareto inset ($W{\in}\{16,32,64\}$).}
+\caption{Three-dimensional FACET benchmark synthesis. (a) Rate--distortion curves across 16 materials (BCn-Mip dashed between 6 and 24\,bpp due to missing 12\,bpp power-of-two mip tier; ASTC-Var offline reference). (b) 2D Albedo PSNR vs.\ 8-view relit \FLIP\ at 6.00\,bpp showing rank independence for 7/8 methods ($p > 0.05$). (c) 1080p steady-boost Vulkan P50 latency (log axis) vs.\ relit \FLIP\ at 6.00\,bpp, highlighting $13.1\times$ and $5.6\times$ \texttt{VK\_NV\_cooperative\_vector} speedups, the VkImage TMU vs.\ SSBO hashing gap, and the 4-material TinyMLP width inset ($W{\in}\{16,32,64\}$).}
 \label{fig:pareto}
 \end{figure*}
-
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig5_categories.pdf}
-\caption{Category-stratified normal angular MAE (top) and 8-view relit \FLIP\ (bottom) at 6.00\,bpp. On \texttt{High-Freq Hard} masonry, \texttt{Multi-Scale Grid} achieves lower normal error ($4.32^\circ$) than offline \texttt{ASTC-Var} $8{\times}8$ ($5.09^\circ$).}
+\caption{Category-stratified normal angular MAE (top) and 8-view relit \FLIP\ (bottom) across all eight methods at 6.00\,bpp. On High-Freq Hard masonry, Multi-Scale Grid attains lower normal error ($4.32^\circ$) than offline ASTC-Var $8{\times}8$ ($5.09^\circ$).}
 \label{fig:categories}
 \end{figure}
+Fig.~\ref{fig:pareto}(b) scatters 2D albedo PSNR against 8-view relit \FLIP\ across all 128 material--method pairs at 6.00\,bpp.
+Per-method Spearman rank correlation $\rho(\text{Albedo PSNR}, \text{\FLIP})$ across the 16 assets is statistically insignificant ($p > 0.05$) for \textbf{seven of eight} methods: BCn-Mip ($\rho{=}-0.168, p{=}0.535$), Local 2D-RBF ($\rho{=}-0.197, p{=}0.464$), SIREN ($\rho{=}-0.259, p{=}0.333$), Grid-KAN ($\rho{=}-0.279, p{=}0.295$), Fourier-MLP ($\rho{=}-0.362, p{=}0.169$), ASTC-Var ($\rho{=}-0.456, p{=}0.076$), and Multi-Scale Grid ($\rho{=}-0.459, p{=}0.074$).
+Only HashGrid reaches modest significance ($\rho{=}-0.529, p{=}0.035$).
+Category breakdown (Fig.~\ref{fig:categories}) pinpoints why: on Low-Roughness Metal, BCn-Mip achieves 33.64\,dB albedo PSNR, yet $512^2$ downsampling widens mean normal error to $1.40^\circ$ and pushes relit \FLIP\ to 0.0934 ($25.55$\,dB Relit PSNR).
+At the same 6.00\,bpp budget, Multi-Scale Grid holds metal normal error to $1.07^\circ$ and lowers relit \FLIP\ by 32.4\% to 0.0631 ($30.22$\,dB).
 
-\textbf{2) Paradigm-Specific Failure Modes:}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_anatomy.pdf}
+\caption{Channel-to-shading error propagation anatomy at 6.00\,bpp across decoded sRGB albedo (top, with full-map Albedo PSNR), tangent-space normal maps $\tfrac{1}{2}\mathbf{n}+\tfrac{1}{2}$ with angular error insets (middle, with Normal MAE), and grazing-angle FP32 GGX relit crops (bottom, with 8-view \FLIP). (a) On m08 (coral stone wall), BCn-Mip scores $+2.98$\,dB higher albedo PSNR than Multi-Scale Grid yet suffers $+2.89^\circ$ worse normal error and $+35.5\%$ worse relit \FLIP. (b) On m04 (corrugated iron), sharp specular reflections magnify BCn block stepping, SIREN sinusoidal ripples, and Local 2D-RBF blur by up to $4.4\times$ in \FLIP.}
+\label{fig:anatomy}
+\end{figure*}
+
+\textbf{2) Paradigm-Specific Failure Modes and Error Anatomy:}
+Fig.~\ref{fig:anatomy} traces error propagation from decoded albedo through tangent-space normals to grazing-angle GGX shading on stone masonry (m08) and smooth corrugated metal (m04).
+Although decoded sRGB albedos appear nearly indistinguishable in the top row---and BCn-Mip even beats Multi-Scale Grid by $+2.98$\,dB albedo PSNR on m08 (33.96 vs.\ 30.98\,dB)---their tangent normal maps diverge sharply in the middle row:
 \begin{itemize}
-\item \textbf{Global Spectral Networks (\texttt{Fourier-MLP}, \texttt{SIREN}):} Even with 1.5\,MiB of \texttt{FP16} weights at 12.00\,bpp, \texttt{Fourier-MLP} plateaus at 0.1027 \FLIP\ and $3.99^\circ$ normal MAE due to spectral low-pass smoothing that erases brick mortar and denim twill (Fig.~\ref{fig:qualitative}). \texttt{SIREN} captures sharper frequencies (0.0932 vs.\ 0.1096 \FLIP\ at 6.00\,bpp) but injects global periodic ringing across flat metallic facets, yielding the worst perceptual LPIPS among all methods at 6.00\,bpp (0.5289) and 12.00\,bpp (0.4905).
-\item \textbf{Local Continuous Kernels (\texttt{Local 2D-RBF}):} Isotropic Gaussian kernels excel at low-cost execution, yet isotropic smoothing severely blurs anisotropic metallic scratches and sharp rust transitions, producing the highest low-roughness metal \FLIP\ (0.1451) and specular RMSE (0.0646) at 6.00\,bpp.
-\item \textbf{Univariate Spline Decoders (\texttt{Grid-KAN}):} Adding a single-scale \texttt{UINT8} feature grid lifts 6.00\,bpp \FLIP\ to 0.0853 (beating both global MLPs and RBF). However, scaling \texttt{Grid-KAN} from 6.00 to 12.00\,bpp ($G{=}256{\to}362$) exposes a subtle regression on \texttt{Low-Rough Metal}: \FLIP\ worsens from 0.1113 to 0.1211 ($25.93{\to}25.07$\,dB relit PSNR) because a single fine grid without coarse regularization amplifies high-frequency normal jitter under sharp GGX lobes.
-\item \textbf{Dense Multi-Scale Pyramid vs.\ Hashed Grid (\texttt{Multi-Scale Grid} vs.\ \texttt{HashGrid}):} Decoupled multi-scale grids dominate all bitrates. At 6.00\,bpp, \texttt{Multi-Scale Grid} surpasses desktop \texttt{BCn-Mip} by $+2.67$\,dB relit PSNR (30.63 vs.\ 27.96\,dB), cuts \FLIP\ from 0.0683 to 0.0578, improves LPIPS by $2.55\times$ (0.1270 vs.\ 0.3241), and even beats offline \texttt{ASTC-Var} $8{\times}8$ on \texttt{High-Freq Hard} normal error ($4.32^\circ < 5.09^\circ$, Fig.~\ref{fig:categories}). Contrasting \texttt{Multi-Scale Grid} against P1 \texttt{HashGrid} isolates hash-collision physics: at 1.50 and 6.00\,bpp, \texttt{HashGrid} attains slightly higher pixel PSNR (31.47 vs.\ 30.63\,dB at 6.00\,bpp) because its 8-level table preserves fine luminance spikes, yet spatially uncorrelated hash collisions create high-frequency normal speckle that makes \texttt{Multi-Scale Grid} win perceptual \FLIP\ (0.0855 vs.\ 0.0961 at 1.50\,bpp; 0.0578 vs.\ 0.0607 at 6.00\,bpp) and normal MAE ($2.55^\circ$ vs.\ $2.58^\circ$). Only at 12.00\,bpp, where the hash table expands to $T{=}325{,}381$ entries and relieves collisions, does \texttt{HashGrid} overtake \texttt{Multi-Scale Grid} across all fidelity metrics (34.87 vs.\ 33.44\,dB; \FLIP\ 0.0411 vs.\ 0.0421), albeit at $5.3\times$ longer training (64.5 vs.\ 12.1\,s).
+\item \textbf{Global Spectral Networks (Fourier-MLP, SIREN):} Even with 1.5\,MiB of weights at 12.00\,bpp, Fourier-MLP stalls at 0.1027 \FLIP\ and $3.99^\circ$ normal MAE because finite frequency bases blur sharp mortar joints and denim twill. SIREN resolves steeper gradients (0.0932 vs.\ 0.1096 \FLIP\ at 6.00\,bpp) but imprints global sinusoidal wave artifacts across flat metal troughs (Fig.~\ref{fig:anatomy}(b), SIREN normal map), producing the worst LPIPS of any method at 6.00\,bpp (0.5289, and 0.2841 vs.\ 0.0563 on m04).
+\item \textbf{Local Continuous Kernels (Local 2D-RBF):} Isotropic radial Gaussians execute cheaply but smear directional scratches and ridge boundaries into broad blobs ($11.26^\circ$ normal MAE on m08; 0.2941 \FLIP\ on m04), yielding the highest category-mean metal \FLIP\ (0.1451) and specular RMSE (0.0646) at 6.00\,bpp.
+\item \textbf{Univariate Spline Decoders (Grid-KAN):} Pairing a single-scale UINT8 grid with B-spline edges lowers 6.00\,bpp \FLIP\ to 0.0853, outperforming global MLPs and RBF. Scaling Grid-KAN from 6.00 to 12.00\,bpp ($G{=}255{\to}362$), however, degrades Low-Roughness Metal \FLIP\ from 0.1113 to 0.1211 ($25.93{\to}25.07$\,dB Relit PSNR): without coarse pyramid levels to regularize low frequencies, a single fine grid amplifies per-texel normal jitter under narrow GGX lobes.
+\item \textbf{Dense Pyramid vs.\ Prime Hashing (Multi-Scale Grid vs.\ HashGrid):} Decoupled multi-scale grids lead across bitrates. At 6.00\,bpp, Multi-Scale Grid beats desktop BCn-Mip by $+2.67$\,dB Relit PSNR (30.63 vs.\ 27.96\,dB), reduces \FLIP\ from 0.0683 to 0.0578, improves LPIPS by $2.55\times$ (0.1270 vs.\ 0.3241), and outperforms offline ASTC-Var $8{\times}8$ on High-Freq Hard normal error ($4.32^\circ < 5.09^\circ$, Fig.~\ref{fig:categories}). Comparing Multi-Scale Grid with HashGrid isolates hash-collision noise: at 1.50 and 6.00\,bpp, HashGrid achieves slightly higher Relit PSNR (31.47 vs.\ 30.63\,dB at 6.00\,bpp) via finer peak levels, yet uncollided Multi-Scale Grid wins perceptual \FLIP\ (0.0855 vs.\ 0.0961 at 1.50\,bpp; 0.0578 vs.\ 0.0607 at 6.00\,bpp) because random hash collisions inject high-frequency normal speckle (Fig.~\ref{fig:anatomy}(a), 0.0820 vs.\ 0.0729 \FLIP\ on m08). Only at 12.00\,bpp ($T{=}325{,}381$ entries) do collisions subside enough for HashGrid to edge ahead in both PSNR and \FLIP\ (0.0411 vs.\ 0.0421), at the cost of $5.3\times$ slower training (64.5 vs.\ 12.1\,s).
 \end{itemize}
 
-\subsection{RQ2: Physically Guided Loss Ablation}
+\subsection{RQ2: Physics-Guided Loss Ablation}
 \label{sec:rq2}
 
-To isolate training objective mismatch from architectural inductive bias, we retrain all six neural models at 6.00\,bpp on four representative materials (one per category: \texttt{m01}, \texttt{m05}, \texttt{m09}, \texttt{m13}) using a balanced physically guided hybrid objective:
+\input{tables/table3_ablation}
+
+To separate objective mismatch from architectural capacity limits, we retrain all six neural models at 6.00\,bpp on four representative materials (m01, m05, m09, m13) using a balanced physics-guided hybrid loss:
 \begin{equation}
 \label{eq:physhybrid}
 \begin{aligned}
@@ -252,84 +262,77 @@ To isolate training objective mismatch from architectural inductive bias, we ret
 &\quad + \lambda_{\mathrm{relit}}\,\frac{1}{4}\sum_{k=1}^{4} \|\hat{I}_{\mathrm{sRGB}}^{(k)} - I_{\mathrm{sRGB}}^{(k)}\|_1,
 \end{aligned}
 \end{equation}
-with fixed weights $\lambda_a{=}1.0$, $\lambda_n{=}1.0$, $\lambda_r{=}0.5$, $\lambda_m{=}0.5$, $\lambda_{\mathrm{relit}}{=}0.5$, and $\delta{=}0.05$, using four online random lights per step (two mid-angle, two grazing) shaded strictly in \texttt{FP32}.
-Crucially, replacing naive cosine loss $1 - \hat{\mathbf{n}}{\cdot}\mathbf{n} \approx \tfrac{1}{2}\theta^2$ with first-order unit-vector L1 $\|\hat{\mathbf{n}}{-}\mathbf{n}\|_1 \approx \theta$ and evaluating relighting in bounded Reinhard sRGB space eliminated a $2{,}400\times$ normal gradient-starvation imbalance observed in preliminary runs, bringing normal-to-relighting gradient norms to a healthy $1.30\times$ ratio.
+where hatted variables ($\hat{\mathbf{a}}_{\mathrm{lin}}, \hat{\mathbf{n}}, \hat{r}, \hat{m}, \hat{I}_{\mathrm{sRGB}}$) denote network predictions, weights are fixed to $\lambda_a{=}1.0$, $\lambda_n{=}1.0$, $\lambda_r{=}0.5$, $\lambda_m{=}0.5$, $\lambda_{\mathrm{relit}}{=}0.5$, and $\delta{=}0.05$, and four random directional lights (two mid-angle, two grazing) are shaded online per step in FP32.
+Replacing quadratic cosine normal loss $1 - \hat{\mathbf{n}}{\cdot}\mathbf{n} \approx \tfrac{1}{2}\theta^2$ with first-order unit-vector L1 $\|\hat{\mathbf{n}}{-}\mathbf{n}\|_1 \approx \theta$ alongside bounded Reinhard sRGB relighting removes a $2{,}400\times$ normal gradient-starvation imbalance observed in early trials, stabilizing normal-to-relighting gradient norms at $1.30\times$.
 
-\input{tables/table3_ablation}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig7_ablation_visual.pdf}
+\caption{Visual impact of physics-guided supervision (TexMSE vs.\ PhysHybrid at 6.00\,bpp, annotated with 8-view \FLIP). Top: on m01 (blue metal plate), PhysHybrid suppresses Gaussian kernel mottling in Local 2D-RBF and lowers \FLIP\ by 40.0\%. Bottom: on m05 (brick floor), PhysHybrid sharpens mortar relief and specular edges in Fourier-MLP (\FLIP\ $-17.0\%$). Rightmost column maps per-pixel \FLIP\ reduction (blue indicates lower error under PhysHybrid).}
+\label{fig:ablation_vis}
+\end{figure}
 
-Table~\ref{tab:ablation} exposes two clear regimes:
+Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation_vis} reveal two distinct regimes:
 \begin{enumerate}
-\item \textbf{Objective Mismatch Dominates Capacity-Limited Smooth Models:} On \texttt{Fourier-MLP} and \texttt{Local 2D-RBF}, \texttt{PhysHybrid} slashes 4-material mean \FLIP\ by \textbf{$-12.0\%$} ($0.0959{\to}0.0845$) and \textbf{$-9.6\%$} ($0.0770{\to}0.0696$) while simultaneously lifting Relit PSNR ($+0.23$\,dB and $+0.43$\,dB) and lowering normal MAE. On normal-dominated masonry (\texttt{m05\_brick\_floor}), \textbf{all six} models improve \FLIP\ by $-7.6\%$ to $-17.0\%$ (including \texttt{Multi-Scale Grid} $-16.7\%$: $0.0481{\to}0.0401$), and 5/6 improve on sharp rust boundaries (\texttt{m13}).
-\item \textbf{Inductive-Bias Ceilings Persist:} Even with physics-aware supervision, \texttt{Fourier-MLP} (0.0845) and \texttt{Local 2D-RBF} (0.0696) remain $1.5\times$--$1.8\times$ worse in \FLIP\ than \texttt{TexMSE}-trained \texttt{Multi-Scale Grid} (0.0458). Conversely, high-capacity \texttt{Multi-Scale Grid} ($-1.2\%$ \FLIP) and \texttt{HashGrid} ($+4.9\%$ \FLIP, $-1.82$\,dB Relit PSNR) already sit near their spatial representation ceiling under \texttt{TexMSE}; injecting stochastic multi-light variance into sparse hash updates slightly perturbs smooth metallic facets (\texttt{m01}) and woven denim (\texttt{m09}), proving that loss engineering cannot substitute for collision-free multi-scale spatial structure.
+\item \textbf{Objective Alignment Helps Smooth, Capacity-Limited Models:} Under PhysHybrid, 4-material mean \FLIP\ drops by \textbf{12.0\%} on Fourier-MLP ($0.0959{\to}0.0845$) and \textbf{9.6\%} on Local 2D-RBF ($0.0770{\to}0.0696$), accompanied by $+0.23$\,dB and $+0.43$\,dB higher Relit PSNR. Visually, render-domain gradients steer RBF kernels away from uniform tiling mottling on smooth metal (m01 \FLIP\ $-40.0\%$: $0.0632{\to}0.0379$, Fig.~\ref{fig:ablation_vis} top) and concentrate spectral capacity along normal-critical brick joints (m05, where \textbf{all six} models improve \FLIP\ by $7.6\%$--$17.0\%$, including Multi-Scale Grid from $0.0481$ to $0.0401$).
+\item \textbf{Architectural Ceilings Remain Binding:} Even after physics-guided training, Fourier-MLP (0.0845) and Local 2D-RBF (0.0696) remain $1.5\times$--$1.8\times$ worse in \FLIP\ than TexMSE-trained Multi-Scale Grid (0.0458). Meanwhile, high-capacity Multi-Scale Grid ($-1.2\%$ \FLIP) and HashGrid ($+4.9\%$ \FLIP, $-1.82$\,dB Relit PSNR) already operate near their spatial resolution limits under TexMSE; stochastic four-light sampling slightly perturbs sparse hash entries on smooth metal (m01) and twill fabric (m09), indicating that loss design cannot substitute for collision-free multi-scale spatial support.
 \end{enumerate}
 
-\subsection{RQ3: Silicon-Level Shader Co-Design and the 3D Pareto Frontier}
+\subsection{RQ3: Hardware-Aware Shader Co-Design and the 3D Pareto Frontier}
 \label{sec:rq3}
-
-Fig.~\ref{fig:pareto}(a) and (c) unite storage rate, perceptual shading fidelity, and measured 1080p Vulkan 1.4 pass latency on an RTX 4060 Laptop GPU (2470--2550\,MHz steady boost), while Table~\ref{tab:parity} confirms cross-stack numerical equivalence across all evaluated silicon paths.
 
 \input{tables/table4_parity}
 
-\textbf{1) Global MLPs Violate Real-Time Budgets by Four Orders of Magnitude:}
-Coupling storage to compute causes catastrophic latency scaling.
-At 1.50, 6.00, and 12.00\,bpp, \texttt{Fourier-MLP} requires 438.2, 1874.6, and 4389.0\,ms per 1080p frame (536.7 to 5365.7 cycles/texel), while \texttt{SIREN} runs at 371.2 to 4580.6\,ms---over $24{,}500\times$ slower than \texttt{Multi-Scale Grid} \texttt{CoopVec} at 12.00\,bpp.
-Every $O(1)$ local architecture remains strictly bitrate-invariant across 1.50--12.00\,bpp: \texttt{Local 2D-RBF} sustains 0.1898--0.1918\,ms (9 SFU \texttt{exp()} operations, zero matmuls), whereas \texttt{Grid-KAN} stalls at 3.049--3.055\,ms due to irregular per-edge B-spline knot fetches and transcendental \texttt{SiLU} evaluations that cannot map cleanly onto dense Tensor Core matmuls.
+Fig.~\ref{fig:pareto}(a) and (c) combine storage bitrate, relit \FLIP, and steady-boost 1080p Vulkan~1.4 fragment latency on an RTX~4060 Laptop GPU (2470--2550\,MHz), backed by the cross-stack parity results in Table~\ref{tab:parity}.
 
-\textbf{2) \texttt{VK\_NV\_cooperative\_vector} Closes the Gap to Hardware \texttt{BCn-Mip}:}
-Under scalar \texttt{FP16} ALU execution, \texttt{Multi-Scale Grid} ($W{=}32$) spends 2.331--2.336\,ms at 1080p---roughly $16\times$ slower than fixed-function \texttt{BCn-Mip} (0.1444\,ms at 6.00\,bpp).
-Enabling hardware \texttt{VK\_NV\_cooperative\_vector} collapses \texttt{Multi-Scale Grid} ($W{=}32$) latency by \textbf{$13.03\times$--$13.15\times$} down to \textbf{0.1772 / 0.1782 / 0.1792\,ms} across 1.50 / 6.00 / 12.00\,bpp (0.211--0.216 cycles/texel).
-The 4-material TinyMLP width ablation (Fig.~\ref{fig:pareto}(c) inset) makes the trade-off sharper still:
-\begin{itemize}
-\item $W{=}16$: $0.7178 \to \mathbf{0.1492}\,\text{ms}$ ($4.81\times$, $+146$\,B VRAM; Relit 33.09\,dB, \FLIP\ 0.0473)---only $+4.8\,\mu\text{s}$ ($+3.3\%$) slower than \texttt{BCn-Mip} 6\,bpp (0.1444\,ms) and \emph{faster} than native $1024^2$ \texttt{BCn-Mip} 24\,bpp (0.1546\,ms);
-\item $W{=}32$: $2.3313 \to \mathbf{0.1782}\,\text{ms}$ ($13.08\times$, $+114$\,B VRAM; Relit 33.65\,dB, \FLIP\ 0.0458)---the global knee of the Pareto frontier;
-\item $W{=}64$: $6.4587 \to \mathbf{0.4204}\,\text{ms}$ ($15.37\times$, $+178$\,B VRAM; Relit 34.43\,dB, \FLIP\ 0.0453)---yielding diminishing perceptual returns ($-0.0005$ \FLIP) for $2.36\times$ higher pass cost.
-\end{itemize}
+\textbf{1) Global Coordinate MLPs Miss Real-Time Budgets by Four Orders of Magnitude:}
+Binding parameter capacity to network width causes prohibitive fragment cost.
+Across 1.50, 6.00, and 12.00\,bpp, Fourier-MLP consumes 438.2, 1{,}874.6, and 4{,}389.0\,ms per 1080p pass (536.7--5{,}365.7 cycles/texel), while SIREN takes 371.2--4{,}580.6\,ms---over $24{,}500\times$ slower than Cooperative Vector Multi-Scale Grid at 12.00\,bpp.
+By contrast, every $O(1)$ local model holds latency constant across bitrates: Local 2D-RBF runs in 0.1898--0.1918\,ms (nine SFU exponential ops, zero matrix multiplies), whereas Grid-KAN stalls at 3.049--3.055\,ms because per-edge B-spline knot gathers and SiLU activations resist dense SIMD/Tensor Core vectorization.
 
-\textbf{3) Bottleneck Inversion---\texttt{VkImage} TMU vs.\ \texttt{SSBO} Prime Hashing:}
-Comparing \texttt{Multi-Scale Grid} and \texttt{HashGrid} with identical $W{=}32$ decoders reveals a critical silicon co-design effect.
-Under scalar \texttt{FP16}, ALU compute dominates both models (2.33 vs.\ 2.70\,ms, a $1.16\times$ gap).
-Once \texttt{CoopVec} offloads MLP matrix multiplies to Tensor Cores, memory fetch becomes the primary bottleneck: \texttt{Multi-Scale Grid} leverages four hardware-filtered \texttt{VkImage} TMU taps (0.1782\,ms, 0.216 cycles/texel), whereas \texttt{HashGrid} must perform 32 uncoalesced \texttt{SSBO} prime-hash lookups (8 levels $\times$ 4-tap), stalling at 0.4598--0.5386\,ms ($5.16\times$--$5.79\times$ speedup; \textbf{$2.57\times$--$3.04\times$ slower} than \texttt{Multi-Scale Grid}).
-Notably, \texttt{HashGrid} \texttt{CoopVec} actually speeds up slightly from 1.50 to 12.00\,bpp (0.5386 $\to$ 0.4598\,ms) because coarser hash levels fit directly without prime modular collisions on larger tables, yet never approaches hardware TMU efficiency.
+\textbf{2) \texttt{VK\_NV\_cooperative\_vector} Reaches Hardware BCn-Mip Speed:}
+Executed on scalar FP16 ALUs, Multi-Scale Grid ($W{=}32$) requires 2.331--2.336\,ms at 1080p---roughly $16\times$ slower than fixed-function BCn-Mip (0.1444\,ms at 6.00\,bpp).
+Enabling \texttt{VK\_NV\_cooperative\_vector} cuts Multi-Scale Grid ($W{=}32$) latency by \textbf{$13.03\times$--$13.15\times$} to \textbf{0.1772--0.1792\,ms} across 1.50--12.00\,bpp (0.211--0.216 cycles/texel).
+Varying TinyMLP width across the four representative materials (Fig.~\ref{fig:pareto}(c), inset) clarifies how decoder width trades fidelity for latency.
+Narrowing the MLP to $W{=}16$ reduces pass time from 0.7178 to \textbf{0.1492\,ms} ($4.81\times$ speedup, $+146$\,B VRAM; 33.09\,dB Relit PSNR, 0.0473 \FLIP), landing within $4.8\,\mu\text{s}$ of 6\,bpp BCn-Mip (0.1444\,ms) and outrunning native $1024^2$ 24\,bpp BCn-Mip (0.1546\,ms).
+At $W{=}32$, latency stays below 0.18\,ms while gaining $+0.56$\,dB Relit PSNR (33.65\,dB, 0.0458 \FLIP) for $+114$\,B of padded weights, marking the knee of the Pareto frontier.
+Widening to $W{=}64$ achieves the highest tensor speedup ($6.4587 \to \mathbf{0.4204}\,\text{ms}$, $15.37\times$), yet more than doubles pass time for a marginal 0.0005 \FLIP\ gain (0.0453).
+
+\textbf{3) Bottleneck Inversion---VkImage TMU vs.\ SSBO Prime Hashing:}
+Comparing Multi-Scale Grid and HashGrid with identical $W{=}32$ decoders exposes a sharp memory-hierarchy divergence.
+On scalar FP16 ALUs, matrix arithmetic dominates both shaders (2.33 vs.\ 2.70\,ms, a $1.16\times$ difference).
+Once Cooperative Vectors offload the MLP to Tensor Cores, feature gather becomes the bottleneck: Multi-Scale Grid issues four hardware-filtered \texttt{VkImage} TMU samples (0.1782\,ms, 0.216 cycles/texel), whereas HashGrid executes 32 uncoalesced \texttt{SSBO} prime-hash reads (8 levels $\times$ 4 corners) and plateaus at 0.4598--0.5386\,ms ($5.16\times$--$5.79\times$ speedup, still \textbf{$2.57\times$--$3.04\times$ slower} than Multi-Scale Grid).
+HashGrid actually accelerates slightly from 1.50 to 12.00\,bpp (0.5386 $\to$ 0.4598\,ms) as larger tables map coarse levels 1:1 without modular wrap-around, yet software hashing never closes the gap to fixed-function TMU filtering.
 
 \section{Discussion and Limitations}
 \label{sec:discussion}
 
 \subsection{Why Decoupled Multi-Scale Grids Dominate All Three Axes}
-Our measurements reconcile machine learning approximation theory with GPU microarchitecture.
-Physically based material maps are piecewise-smooth multi-channel fields containing localized high-frequency discontinuities (scratches, mortar joints, rust edges) coupled through a sharp nonlinear BRDF.
-Global spectral networks waste parameters fitting localized impulses globally and bind capacity to $O(D W^2)$ shader MACs.
-Local continuous bases (\texttt{2D-RBF}, \texttt{Grid-KAN}) achieve $O(1)$ complexity, yet isotropic Gaussians oversmooth anisotropic specular features while spline edge evaluations thwart SIMD/Tensor Core vectorization.
-By contrast, a collision-free multi-scale \texttt{UINT8} feature pyramid paired with a compact \texttt{FP16} MLP aligns every level of the stack:
-(i) multi-scale coarse-to-fine regularization suppresses single-scale normal jitter on smooth metals;
-(ii) zero hash collisions eliminate specular speckle at 1.5--6\,bpp;
-(iii) hardware \texttt{VkImage} TMUs deliver free 4-tap bilinear filtering in fixed-function silicon; and
-(iv) dense $16/32$-wide \texttt{FP16} layers map directly to \texttt{VK\_NV\_cooperative\_vector} Tensor Cores with negligible ($+114$--$178$\,B) runtime conversion overhead.
+The performance hierarchy across paradigms follows directly from the spatial statistics of PBR maps and how GPUs fetch memory.
+Surface appearance maps are piecewise-smooth fields punctuated by sharp local transients---scratches, mortar joints, and rust borders---that pass through a steep microfacet nonlinearity.
+Global spectral networks expend global parameters on localized edges while tying capacity to $O(D W^2)$ per-pixel MACs.
+Local continuous bases (Local 2D-RBF, Grid-KAN) restore $O(1)$ query cost, but isotropic kernels blur directional highlights and univariate spline edges fragment vector execution.
+A collision-free multi-scale UINT8 feature pyramid paired with a narrow FP16 MLP aligns with both physical optics and GPU hardware: coarse-to-fine pyramid levels regularize smooth-metal normal jitter without hash speckle, fixed-function VkImage TMUs perform 2D morton-tiled bilinear filtering at zero ALU cost, and dense $16/32$-wide layers map directly onto \texttt{VK\_NV\_cooperative\_vector} Tensor Cores.
 
 \subsection{Limitations}
-Three specific boundaries bound the scope of this study:
-\begin{enumerate}
-\item \textbf{Single-Level $1024^2$ Without Continuous Runtime Mipmapping:} Quantitative evaluation targets a single 1:1 orthographic $1024^2$ level to eliminate rasterization variance. We do not measure continuous footprint-aware LOD filtering or anisotropic texture streaming across camera distances, where pre-filtered neural mipmaps~\cite{kuznetsov2021neumip,vaidyanathan2023random} introduce additional training and sampling trade-offs.
-\item \textbf{Single-Layer Isotropic GGX Material Model:} FACET evaluates the industry-standard 7-channel metallic-roughness isotropic GGX model. Multi-lobe appearances such as anisotropic brushed tangent fields, clearcoat layers, iridescence, or subsurface scattering are excluded and may shift the optimal decoder width beyond $W{=}32$.
-\item \textbf{Desktop Discrete GPU Scope Without Mobile Hardware ASTC Timing:} All hardware latency figures reflect an Ada Lovelace desktop/laptop GPU (RTX 4060) supporting \texttt{VK\_NV\_cooperative\_vector} and BCn but lacking native ASTC hardware. Mobile tile-based GPUs with native ASTC decoders and strict thermal/energy budgets per frame (mJ/frame) require dedicated SoC profiling.
-\end{enumerate}
+Three scope choices bound our conclusions.
+First, quantitative scoring evaluates a single 1:1 orthographic $1024^2$ level to isolate reconstruction error from rasterization aliasing; continuous camera-distance LOD streaming and anisotropic neural mipmaps~\cite{kuznetsov2021neumip,vaidyanathan2023random} remain outside our protocol.
+Second, we restrict shading to the standard 7-channel isotropic metallic-roughness GGX model, excluding anisotropic tangent fields, clearcoat layers, iridescence, and subsurface transport that could demand wider decoders.
+Third, all shader timings come from an Ada Lovelace discrete laptop GPU (RTX~4060) with native BCn and cooperative vectors; mobile tile-based GPUs with dedicated ASTC decoders and strict millijoule-per-frame budgets warrant separate SoC profiling.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-We introduced \textbf{FACET}, a reproducible dual-stack benchmark dissecting six ML function approximation paradigms and two hardware block codecs across storage rate, nonlinear Cook-Torrance GGX shading fidelity, and native Vulkan 1.4 fragment latency.
-Answering our three research questions:
-(1) 2D albedo PSNR does not reliably predict relit perceptual fidelity (7/8 methods show $p > 0.05$ rank correlation with \FLIP), as micro-normal and roughness distortions amplify nonlinearly under sharp GGX lobes;
-(2) a balanced first-order normal and bounded sRGB relighting loss closes up to 12.0\% \FLIP\ on capacity-limited smooth models but cannot overcome global spectral or isotropic kernel ceilings;
-(3) hardware \texttt{VK\_NV\_cooperative\_vector} accelerates \texttt{Multi-Scale Grid} decoding by $13.0\times$--$15.4\times$ into the 0.149--0.178\,ms regime, matching fixed-function \texttt{BCn-Mip} latency while exposing \texttt{SSBO} random-hash latency penalties in \texttt{HashGrid}.
+\textbf{FACET} benchmarks six machine learning coordinate representations against desktop BCn-Mip and offline ASTC-Var across matched storage budgets, FP32 Cook-Torrance GGX relighting, and native Vulkan~1.4 fragment shaders.
+Our experiments establish three findings: 2D albedo PSNR is an unreliable proxy for relit appearance because micro-normal and roughness errors amplify nonlinearly in specular lobes; balancing first-order normal supervision with bounded sRGB relighting mitigates objective mismatch in smooth models without lifting architectural capacity ceilings; and pairing hardware-filtered VkImage feature pyramids with \texttt{VK\_NV\_cooperative\_vector} brings neural decoding down to fixed-function BCn latency while avoiding the uncoalesced SSBO gather bottleneck of spatial hashing.
 
-From these results, we distill three actionable engineering selection rules for real-time neural material pipelines:
+These findings translate into three practical guidelines for real-time rendering pipelines:
 \begin{itemize}
-\item \textbf{Rule 1 (Default Production Choice, 1.5--6\,bpp):} Select \texttt{VkImage}-backed \texttt{Multi-Scale Grid} with \texttt{CoopVec} $W{=}32$ (0.178\,ms, $-15.4\%$ \FLIP\ vs.\ \texttt{BCn-Mip}) or $W{=}16$ (0.149\,ms, within $+4.8\,\mu\text{s}$ of \texttt{BCn-Mip}) for sub-0.2\,ms real-time materials without hash speckle.
-\item \textbf{Rule 2 (High-Bitrate Offline/Hero Assets, $\ge 12$\,bpp):} Adopt \texttt{HashGrid} ($W{=}32$, 0.460\,ms \texttt{CoopVec}) only when budgets exceed $\sim 10$\,bpp so table capacity suppresses hash collisions and justifies $2.57\times$ higher shader latency and $5.3\times$ longer encoding time.
-\item \textbf{Rule 3 (Hardware Without Cooperative Vectors):} Avoid scalar neural MLPs ($>2.3$\,ms) and irregular spline decoders (\texttt{Grid-KAN}, 3.05\,ms) in tight fragment budgets; retain native \texttt{BCn-Mip} TMUs (0.144\,ms) or restrict non-tensor neural decoding to ultra-lightweight \texttt{Local 2D-RBF} (0.191\,ms) on diffuse-dominant assets trained with \texttt{PhysHybrid} loss.
+\item \textbf{Default Real-Time Choice (1.5--6\,bpp):} Use VkImage-backed Multi-Scale Grid with Cooperative Vectors at $W{=}32$ (0.178\,ms, 15.4\% lower \FLIP\ than BCn-Mip) or $W{=}16$ (0.149\,ms) when sub-0.2\,ms fragment budgets and speckle-free highlights are required.
+\item \textbf{High-Bitrate Hero Assets ($\ge 12$\,bpp):} Reserve HashGrid ($W{=}32$, 0.460\,ms) for budgets above $\sim 10$\,bpp, where large tables suppress hash collisions enough to justify $2.6\times$ higher fragment cost and $5.3\times$ slower encoding.
+\item \textbf{GPUs Without Cooperative Vectors:} Avoid inline scalar MLPs ($>2.3$\,ms) and spline edge decoders (Grid-KAN, 3.05\,ms) in primary G-buffer passes; retain hardware BCn-Mip (0.144\,ms) or restrict non-tensor neural shaders to lightweight Local 2D-RBF (0.191\,ms) trained with physics-guided supervision on diffuse surfaces.
 \end{itemize}
 
-\IEEEtriggeratref{19}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 

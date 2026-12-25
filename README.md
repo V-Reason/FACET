@@ -39,13 +39,13 @@ uv sync
 cmake -S vk_facet -B vk_facet/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build vk_facet/build --parallel
 
-# 3. Regenerate all publication figures, FR-18 HDRI showcase spheres & LaTeX tables from tracked SSOT
+# 3. Regenerate all 7 publication figures, HDRI showcase spheres & 4 LaTeX tables from tracked logs
 uv run python -m py_facet.cli plot --all
 
 # 4. Run full regression & gate test suite
 uv run pytest -q
 
-# 5. Compile 10-page IEEE Transactions PDF
+# 5. Compile 10-page IEEE Transactions PDF (7 figures, 4 tables, 36 references)
 Push-Location paper; latexmk -pdf -interaction=nonstopmode main.tex; Pop-Location
 ```
 
