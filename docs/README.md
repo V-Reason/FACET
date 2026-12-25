@@ -26,9 +26,9 @@
 | ├ [Phase2_Review_Remediation_Log.md](04_reviews/Phase2_Review_Remediation_Log.md) | Phase 2 评审闭环台账与门禁签收 | Phase 2 闭环 | ✅ `Full Pass` | `PH2-01`~`04` 闭环实录、修复前后 Table III 对照、统一 `bytes_per_texel` 与全量 13/13 验收 |
 | ├ [Phase3_Gate_Review_Report.md](04_reviews/Phase3_Gate_Review_Report.md) | Phase 3 门禁审计报告 | Phase 3 结束 | ✅ 已闭环 (`9.38/10`) | 独立复验 320 `.facet`、35 次 Validation、8-bit TMU 仿真与 DVFS 频点；标记 `PH3-01`–`06` |
 | ├ [Phase3_Review_Remediation_Log.md](04_reviews/Phase3_Review_Remediation_Log.md) | Phase 3 评审闭环台账与门禁签收 | Phase 3 闭环 | ✅ `Full Pass` | 闭环 `PH3-01`–`06`（10 构型满频补采、`NFR-02` 分层、`NFR-07` 路径清理与 `16/16 pytest` 放行签收） |
-| ├ `Phase4_Paper_Submission_Audit.md` | Phase 4 论文终稿审计报告 | Phase 4 交付前 | ⏳ 待审查 | 审计 $\ge 8$ 页 IEEE 模板、30+ 引文、数据 100% 溯源与去 AI 腔 |
+| ├ [Phase4_Paper_Submission_Audit.md](04_reviews/Phase4_Paper_Submission_Audit.md) | Phase 4 论文终稿与发布审计报告 | Phase 4 交付前 | ✅ `Full Pass` | 逐条签收 `PR-01`–`PR-12` 与 `CR-01`–`CR-04`（10 页 IEEE 终稿、36 篇文献、19/19 pytest） |
 | **`05_guides/`** | **交付与维护期（用户与维护手册）** | Phase 4 | — | 面向开源社区与审稿复现的操作指南 |
-| ├ `Reproducibility_and_Runbook.md` | 环境搭建与单卡复现手册 | Phase 4 交付前 | ⏳ 待编写 | `uv`+CUDA 12.8、Vulkan/Slang、工具下载、断点续训与 GPU 锁频排查 |
+| ├ [Reproducibility_and_Runbook.md](05_guides/Reproducibility_and_Runbook.md) | 环境搭建与单卡复现手册 | Phase 4 交付前 | ✅ `Released` | `uv`+CUDA 12.8、Vulkan/Slang、Phase 1–4 一键命令、稳态满频与 Anti-TDR 排障 |
 | **`adr/`** | **SCM 变更追溯（架构决策记录）** | 全周期 | — | 轻量 1 页式记录关键技术取舍，支撑论文 Discussion |
 | ├ [ADR-001_Dual_Stack_and_FP32_GGX.md](adr/ADR-001_Dual_Stack_and_FP32_GGX.md) | 架构决策 #001 | Phase 1→2 前 | ✅ `Frozen` | `.facet` 平面二进制解耦与 `FP16` 解码 / `FP32` GGX 精度隔离及常数锁定 |
 | ├ [ADR-002_Dataset_Calibration_Codecs.md](adr/ADR-002_Dataset_Calibration_Codecs.md) | 架构决策 #002 | Phase 1→2 前 | ✅ `Frozen` | OpenGL `+Y` 法线、`metallic_policy`、粗糙度校准、混合 DDS 契约与 ASTC 隔离 |

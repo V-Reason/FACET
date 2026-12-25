@@ -75,6 +75,13 @@ def main(argv: list[str] | None = None) -> int:
     p_p3.add_argument("--rounds", type=int, default=3, help="Benchmark rounds (default 3)")
     p_p3.add_argument("--cooldown", type=float, default=1.5, help="Inter-config cooldown seconds (default 1.5)")
 
+    p_plot = sub.add_parser("plot", help="Generate Phase 4 publication figures, FR-18 HDRI showcase, and LaTeX tables")
+    p_plot.add_argument("--all", action="store_true", help="Generate showcase renders, all figures (Fig. 1-5), and all tables (Table I-IV)")
+    p_plot.add_argument("--figures", action="store_true", help="Generate paper/figures/fig{1..5}.pdf")
+    p_plot.add_argument("--tables", action="store_true", help="Generate paper/tables/table{1..4}.tex")
+    p_plot.add_argument("--showcase", action="store_true", help="Render FR-18 HDRI showcase spheres under artifacts/renders/showcase/")
+    p_plot.add_argument("--force", action="store_true", help="Re-render cached showcase spheres")
+
     args = parser.parse_args(argv)
     seed_everything(args.seed)
     repo_root: Path = args.repo_root.resolve()
@@ -156,6 +163,26 @@ def main(argv: list[str] | None = None) -> int:
             ran = True
         if not ran:
             print("[phase3] Specify --parity, --bench, and/or --merge.", file=sys.stderr)
+            return 2
+        return 0
+    if args.command == "plot":
+        from py_facet.plots import generate_all_figures, generate_all_tables, render_all_showcase_spheres
+
+        ran = False
+        if args.all or args.showcase:
+            sph = render_all_showcase_spheres(repo_root, force=args.force)
+            print(f"[plot] Rendered {len(sph)} FR-18 showcase spheres -> artifacts/renders/showcase/")
+            ran = True
+        if args.all or args.tables:
+            tbls = generate_all_tables(repo_root)
+            print(f"[plot] Generated {len(tbls)} LaTeX tables -> paper/tables/")
+            ran = True
+        if args.all or args.figures:
+            figs = generate_all_figures(repo_root)
+            print(f"[plot] Generated {len(figs)} publication PDFs -> paper/figures/")
+            ran = True
+        if not ran:
+            print("[plot] Specify --all, --figures, --tables, and/or --showcase.", file=sys.stderr)
             return 2
         return 0
     return 1
