@@ -310,11 +310,11 @@ def evaluate_phase2_neural(repo_root: Path) -> Path:
             metrics = evaluator.evaluate_pair(gt, pred, gt_views_cache=gt_views)
 
             w_ovr = rec.get("mlp_hidden_dim_override")
-            model_label = (
-                f"{rec['model_name']} (W={w_ovr})"
-                if (w_ovr is not None and rec["model_name"] == "Multi-Scale Grid" and int(w_ovr) != 32)
-                else rec["model_name"]
+            is_width_ablation = (
+                w_ovr is not None and rec["model_name"] == "Multi-Scale Grid" and int(w_ovr) != 32
             )
+            model_label = f"{rec['model_name']} (W={w_ovr})" if is_width_ablation else rec["model_name"]
+            priority_tier = "P1" if is_width_ablation else rec["priority_tier"]
             exec_path = (
                 "vkimage_tinymlp_pending_phase3"
                 if rec["model_name"] == "Multi-Scale Grid"
@@ -328,7 +328,7 @@ def evaluate_phase2_neural(repo_root: Path) -> Path:
                     "material_id": rec["material_id"],
                     "category": rec["category"],
                     "model": model_label,
-                    "priority_tier": rec["priority_tier"],
+                    "priority_tier": priority_tier,
                     "target_bpp": f"{float(rec['target_bpp']):.2f}",
                     "actual_bpp": f"{float(rec['actual_bpp']):.4f}",
                     "loss_type": rec["loss_type"],

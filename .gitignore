@@ -27,6 +27,7 @@ build/
 
 # --- C++ / CMake / Ninja / MSVC / Slang ---
 vk_facet/build/
+vk_facet/build_*/
 vk_facet/out/
 vk_facet/.cache/
 *.obj
@@ -58,6 +59,8 @@ artifacts/smoke/
 artifacts/weights/
 artifacts/renders/
 artifacts/cache/
+artifacts/tmp*/
+artifacts/phase3_dumps/
 !artifacts/.gitkeep
 !assets/.gitkeep
 

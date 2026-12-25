@@ -63,10 +63,10 @@
 ## 5. 标准执行命令
 
 ```powershell
-# Phase 1 + 1.5 全部单元与集成门禁测试
+# Phase 1 + 1.5 + Phase 2 + Phase 3 全量单元与集成门禁测试
 cd T:\Open-Source\FACET
 uv run pytest -v
 
-# Phase 2 扩展测试（Phase 2 落盘后启用）
-uv run pytest tests/test_phase2.py -v
+# Phase 3 独立门禁复验 (TC-P3-01..06)
+uv run pytest tests/test_phase3_gate.py -v
 ```

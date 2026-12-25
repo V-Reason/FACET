@@ -68,6 +68,13 @@ def main(argv: list[str] | None = None) -> int:
     p_eval.add_argument("--phase1", action="store_true", help="Evaluate Phase 1 block compression baselines")
     p_eval.add_argument("--phase2", action="store_true", help="Evaluate Phase 2 exported .facet neural models")
 
+    p_p3 = sub.add_parser("phase3", help="Run Phase 3 Vulkan 1.4 parity verification, 1080p benchmarks, and SSOT CSV merge")
+    p_p3.add_argument("--parity", action="store_true", help="Run TC-P3-01..05 Validation, negative, NFR-04, and Layer 1/2 parity")
+    p_p3.add_argument("--bench", action="store_true", help="Run 3-round randomized 1080p vkCmdWriteTimestamp2 benchmark (TC-P3-06)")
+    p_p3.add_argument("--merge", action="store_true", help="Merge Phase 1+2+3 into 33-col artifacts/metrics_summary.csv")
+    p_p3.add_argument("--rounds", type=int, default=3, help="Benchmark rounds (default 3)")
+    p_p3.add_argument("--cooldown", type=float, default=1.5, help="Inter-config cooldown seconds (default 1.5)")
+
     args = parser.parse_args(argv)
     seed_everything(args.seed)
     repo_root: Path = args.repo_root.resolve()
@@ -128,6 +135,27 @@ def main(argv: list[str] | None = None) -> int:
             ran = True
         if not ran:
             print("[eval] Specify --phase1 and/or --phase2.", file=sys.stderr)
+            return 2
+        return 0
+    if args.command == "phase3":
+        from py_facet.metrics.merge_phase3 import merge_phase3_to_ssot
+        from py_facet.metrics.phase3_driver import run_phase3_benchmark, run_phase3_parity
+
+        ran = False
+        if args.parity:
+            p_out = run_phase3_parity(repo_root)
+            print(f"[phase3] Parity report saved -> {p_out}")
+            ran = True
+        if args.bench:
+            b_out = run_phase3_benchmark(repo_root, rounds=args.rounds, cooldown_sec=args.cooldown)
+            print(f"[phase3] Benchmark report saved -> {b_out}")
+            ran = True
+        if args.merge:
+            m_out = merge_phase3_to_ssot(repo_root)
+            print(f"[phase3] Merged 33-col SSOT CSV -> {m_out}")
+            ran = True
+        if not ran:
+            print("[phase3] Specify --parity, --bench, and/or --merge.", file=sys.stderr)
             return 2
         return 0
     return 1

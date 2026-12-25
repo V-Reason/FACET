@@ -13,10 +13,10 @@
 | **`02_design/`** | **开发期（总体设计 + 详细设计）** | Phase 1–3 | — | 架构视图、数学闭式与二进制/着色器接口蓝图 |
 | ├ [HLD_System_Architecture.md](02_design/HLD_System_Architecture.md) | 概要设计说明书（4+1 视图 / DFD） | Phase 1→2 前 | ✅ `Frozen v1.1` | PyTorch/Vulkan 双栈解耦边界、模块依赖、CSV 归并链路与 Phase 1→3 跨栈契约 |
 | ├ [LLD_Neural_Models_and_Facet_Format.md](02_design/LLD_Neural_Models_and_Facet_Format.md) | Phase 2 详细设计说明书 | Phase 1→2 前 | ✅ `Frozen v1.2` | 5+1 类神经表征闭式方程、Iso-bpp 配平、STE/UNORM、一阶平衡 `PhysHybrid` 与 64B `.facet` 协议 |
-| ├ `LLD_Vulkan_Shader_and_CoopVec.md` | Phase 3 详细设计说明书 | Phase 2→3 前 | ⏳ 待编写 | Fragment 管线、`VkImage`/`SSBO`、DDS 128B/148B、`FP32` GGX 与 CoopVec 7→8/16 |
+| ├ [LLD_Vulkan_Shader_and_CoopVec.md](02_design/LLD_Vulkan_Shader_and_CoopVec.md) | Phase 3 详细设计说明书 | Phase 2→3 前 | ✅ `Frozen v1.0` | Fragment 管线、`VkImage`/`SSBO`、DDS 128B/148B、`FP32` GGX 与 CoopVec 7→8/16 |
 | **`03_verification/`** | **开发期（V&V 测试计划与确认报告）** | Phase 1–3 | — | 总体设计即定测试计划，实测出确认报告 |
 | ├ [Test_Plan.md](03_verification/Test_Plan.md) | 总体 V&V 测试计划 | Phase 1→2 前 | ✅ `Frozen v1.1` | 单元测试、Phase 1 门禁集成用例、Phase 2 预算/数值/冒烟/STE 用例与 Phase 3 `NFR-02/03` 用例 |
-| ├ `Phase3_Parity_and_Bench_Report.md` | Phase 3 确认测试报告 | Phase 3 结束 | ⏳ 待编写 | 双栈误差全表、3 轮计时 CV 与 `VK_NV_cooperative_vector` 加速比实录 |
+| ├ [Phase3_Parity_and_Bench_Report.md](03_verification/Phase3_Parity_and_Bench_Report.md) | Phase 3 确认测试报告 | Phase 3 结束 | ✅ `Full Pass` | 15 构型双栈误差全表、31 构型 3 轮计时 CV (`<=1.26%`) 与 `VK_NV_cooperative_vector` (`12.0×–15.4×`) 实录 |
 | **`04_reviews/`** | **SQA 质量保证（评审与阶段门禁）** | Phase 0–4 | — | 里程碑独立只读审查，严控阶段准出质量 |
 | ├ [SRS_v1.0_Review_Report.md](04_reviews/SRS_v1.0_Review_Report.md) | 需求基线技术审查报告 | Phase 0 | ✅ 已闭环 | 发现并闭环 5 P0 / 6 P1 / 4 P2 缺陷，推动升级至 `v1.1` |
 | ├ [Phase1_Gate_Review_Report.md](04_reviews/Phase1_Gate_Review_Report.md) | Phase 1 门禁审计报告 | Phase 1 | ✅ 已闭环 (`Full Pass`) | 全量审计 16 材质 / 192 DDS / 192 ASTC / 112 CSV；标记 `PH1-01`~`05` |
@@ -31,7 +31,7 @@
 | **`adr/`** | **SCM 变更追溯（架构决策记录）** | 全周期 | — | 轻量 1 页式记录关键技术取舍，支撑论文 Discussion |
 | ├ [ADR-001_Dual_Stack_and_FP32_GGX.md](adr/ADR-001_Dual_Stack_and_FP32_GGX.md) | 架构决策 #001 | Phase 1→2 前 | ✅ `Frozen` | `.facet` 平面二进制解耦与 `FP16` 解码 / `FP32` GGX 精度隔离及常数锁定 |
 | ├ [ADR-002_Dataset_Calibration_Codecs.md](adr/ADR-002_Dataset_Calibration_Codecs.md) | 架构决策 #002 | Phase 1→2 前 | ✅ `Frozen` | OpenGL `+Y` 法线、`metallic_policy`、粗糙度校准、混合 DDS 契约与 ASTC 隔离 |
-| ├ `ADR-003_Vulkan_Memory_and_CoopVec.md` | 架构决策 #003 | Phase 2→3 前 | ⏳ 待编写 | `Multi-Scale Grid` (`VkImage`) vs. `HashGrid` (`SSBO`) 与 CoopVec 7→8/16 Pad |
+| ├ [ADR-003_Vulkan_Memory_and_CoopVec.md](adr/ADR-003_Vulkan_Memory_and_CoopVec.md) | 架构决策 #003 | Phase 2→3 前 | ✅ `Frozen` | `Multi-Scale Grid` (`VkImage`) vs. `HashGrid` (`SSBO`) 与 CoopVec 7→8/16 Pad |
 
 ---
 
