@@ -94,7 +94,7 @@ def _arch_desc(rec: dict[str, Any]) -> str:
         res_s = "/".join(str(x) for x in rec["level_res"])
         return rf"4-lv [{res_s}] + MLP($W{{=}}{rec['mlp_hidden_dim']}$)"
     if m == "HashGrid":
-        t = rec["extra_u32_1"]
+        t = rec["extra_u32_0"]
         return rf"8-lv $T{{=}}{t:,}$ + MLP($W{{=}}{rec['mlp_hidden_dim']}$)"
     return ""
 
